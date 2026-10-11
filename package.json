@@ -1,0 +1,11 @@
+{
+  "name": "rendement-interne",
+  "version": "1.0.0",
+  "description": "Production du rapport de rendement interne trimestriel (IAEB) : saisie, calculs, contrôles, export Word/PDF.",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/core.test.js"
+  },
+  "license": "UNLICENSED"
+}
