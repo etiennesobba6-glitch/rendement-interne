@@ -2,10 +2,38 @@
   "name": "rendement-interne",
   "version": "1.0.0",
   "description": "Production du rapport de rendement interne trimestriel (IAEB) : saisie, calculs, contrôles, export Word/PDF.",
+  "author": "IAEB Guider",
   "private": true,
+  "main": "main.js",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node --test tests/core.test.js"
+    "test": "node --test tests/core.test.js",
+    "desktop": "electron .",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "cm.iaeb.rendementinterne",
+    "productName": "Rendement interne",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "index.html", "manifest.json", "icon.svg", "css/**", "js/**", "vendor/**", "build/icon.png"],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Rendement interne"
+    },
+    "artifactName": "Rendement-interne-${version}-${arch}.${ext}"
   },
   "license": "UNLICENSED"
 }

@@ -1,0 +1,36 @@
+name: Construire l'application Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer les dépendances
+        run: npm install
+      - name: Tests
+        run: npm test
+      - name: Construire le .exe
+        run: npm run dist
+      - name: Publier les fichiers (artefact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rendement-interne-Windows
+          path: |
+            dist/*.exe
+      - name: Publier une version (Release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: Application Windows (dernière version)
+          files: dist/*.exe

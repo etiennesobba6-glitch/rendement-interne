@@ -2,3 +2,4 @@ node_modules/
 *.docx
 *.pdf
 donnees-*.json
+dist/
