@@ -21,10 +21,10 @@
       '<div class="cv-logo">' + (c.logo ? '<img alt="" src="' + c.logo + '">' : '') + '</div>' +
       '<div class="cv-side">' + side('en') + '</div></div>' +
       '<div class="cv-title">' +
-        '<div class="t1">' + esc(c.titre1) + '</div><div class="t2">' + esc(c.titre2) + '</div>' +
-        '<div class="ten">' + esc(c.titreEn) + '</div><div class="tri tri-s"><i></i><i></i><i></i></div>' +
-        '<div class="an-l">ANNÉE SCOLAIRE</div><div class="an">' + esc(c.annee) + '</div><div class="an-en">School year ' + esc(c.annee) + '</div>' +
-        '<div class="trbox"><b>' + esc(c.trFr) + '</b><span>' + esc(c.trEn) + '</span></div>' +
+        '<div class="cv-tl"><div class="t1">' + esc(c.titre1) + '</div><div class="t2">' + esc(c.titre2) + '</div>' +
+        '<div class="ten">' + esc(c.titreEn) + '</div><div class="tri tri-s"><i></i><i></i><i></i></div></div>' +
+        '<div class="cv-tr"><div class="an-l">ANNÉE SCOLAIRE</div><div class="an">' + esc(c.annee) + '</div><div class="an-en">School year ' + esc(c.annee) + '</div>' +
+        '<div class="trbox"><b>' + esc(c.trFr) + '</b><span>' + esc(c.trEn) + '</span></div></div>' +
       '</div>' +
       '<div class="cv-foot"><b>Inspection d’Arrondissement de l’Éducation de Base de ' + esc(c.iaeb || '…') + '</b>' +
       '<span>Établi à ' + esc(c.lieu || '…') + (c.date ? ', le ' + esc(c.date) : '') + '</span></div>' +
@@ -60,16 +60,23 @@
 
   function render(rep) {
     var out = [cover(rep.cover)];
+    var legend = '<div class="rp-obs rp-legend"><b>Lecture des tableaux :</b>' +
+      '<p>G = garçons, F = filles, T = total (G + F).</p><p>Admis = élèves ayant obtenu ECA, A ou A+.</p>' +
+      '<p>% de réussite = admis ÷ présents × 100.</p><p>Public = Français + Anglais ; IAEB = Public + Privé + Informel.</p></div>';
     rep.competences.forEach(function (c) {
       c.pages.forEach(function (pg, i) {
+        var t = pg.tables;
         out.push('<section class="rp-page"><div class="rp-banner">' + esc(c.title) + (i ? ' (suite)' : '') + '</div>' +
-          pg.tables.map(table).join('') + (pg.obs ? obs(pg.obs) : '') + '<div class="rp-foot">' + esc(rep.footer) + '</div></section>');
+          '<div class="rp-grid"><div>' + table(t[0]) + '</div><div>' + table(t[1]) + '</div>' +
+          '<div>' + table(t[2]) + '</div><div>' + (pg.obs ? obs(pg.obs) : legend) + '</div></div>' +
+          '<div class="rp-foot">' + esc(rep.footer) + '</div></section>');
       });
     });
     var s = rep.synthese;
     var li = function (a) { return '<ul>' + a.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; };
     out.push('<section class="rp-page"><div class="rp-banner">SYNTHÈSE GÉNÉRALE</div>' + synthTable(s.rows) +
-      '<div class="rp-banner">SYNTHÈSE GÉNÉRALE : ANALYSE</div>' +
+      '<div class="rp-foot">' + esc(rep.footer) + '</div></section>');
+    out.push('<section class="rp-page"><div class="rp-banner">SYNTHÈSE GÉNÉRALE : ANALYSE</div>' +
       (s.intro ? '<p class="an-p">' + esc(s.intro) + '</p>' : '') +
       '<h4>1. Points forts à capitaliser :</h4>' + li(s.forts) +
       '<h4>2. Défis majeurs et préoccupations :</h4>' + li(s.defis) +

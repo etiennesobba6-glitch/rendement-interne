@@ -98,33 +98,34 @@
   }
 
   function coverChildren(c) {
-    var W = 9906, kids = [];
+    var W = 14838, kids = [];
     kids.push(tricolor(W, 150));
-    kids.push(gap(260));
+    kids.push(gap(200));
 
     var logoKids = [para('', {})];
     if (c.logo) {
       try {
-        var bytes = dataUrlToBytes(c.logo), sz = pngSize(bytes), maxW = 80, maxH = 80;
+        var bytes = dataUrlToBytes(c.logo), sz = pngSize(bytes), maxW = 90, maxH = 90;
         var sc = Math.min(maxW / sz.w, maxH / sz.h);
         logoKids = [new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [new D.ImageRun({ type: 'png', data: bytes, transformation: { width: Math.round(sz.w * sc), height: Math.round(sz.h * sc) } })] })];
       } catch (e) { /* logo ignoré s'il est illisible */ }
     }
-    kids.push(mkTable([4000, 1906, 4000], [new D.TableRow({
+    kids.push(mkTable([5400, 4038, 5400], [new D.TableRow({
       children: [
-        mkCell('', { width: 4000, borders: NO_BORDERS, valign: D.VerticalAlign.TOP, children: headerSide(c.lines, 'fr') }),
-        mkCell('', { width: 1906, borders: NO_BORDERS, valign: D.VerticalAlign.CENTER, children: logoKids }),
-        mkCell('', { width: 4000, borders: NO_BORDERS, valign: D.VerticalAlign.TOP, children: headerSide(c.lines, 'en') })
+        mkCell('', { width: 5400, borders: NO_BORDERS, valign: D.VerticalAlign.TOP, children: headerSide(c.lines, 'fr') }),
+        mkCell('', { width: 4038, borders: NO_BORDERS, valign: D.VerticalAlign.CENTER, children: logoKids }),
+        mkCell('', { width: 5400, borders: NO_BORDERS, valign: D.VerticalAlign.TOP, children: headerSide(c.lines, 'en') })
       ]
     })], { noBorders: true }));
 
-    // bloc titre
+    // bloc titre (gauche) | année + trimestre (droite)
     var accent = tricolor(2400, 60);
-    var box = mkTable([5400], [new D.TableRow({
+    var G12 = function (side) { return { style: D.BorderStyle.SINGLE, size: 12, color: GREEN }; };
+    var box = mkTable([4600], [new D.TableRow({
       children: [mkCell('', {
-        width: 5400, fill: TINT,
-        borders: { top: { style: D.BorderStyle.SINGLE, size: 12, color: GREEN }, bottom: { style: D.BorderStyle.SINGLE, size: 12, color: GREEN }, left: { style: D.BorderStyle.SINGLE, size: 12, color: GREEN }, right: { style: D.BorderStyle.SINGLE, size: 12, color: GREEN } },
-        margins: { top: 160, bottom: 160, left: 100, right: 100 },
+        width: 4600, fill: TINT,
+        borders: { top: G12(), bottom: G12(), left: G12(), right: G12() },
+        margins: { top: 140, bottom: 140, left: 100, right: 100 },
         children: [
           para(c.trFr, { align: D.AlignmentType.CENTER, size: 18, bold: true, color: DARK, cs: 40 }),
           para(c.trEn, { align: D.AlignmentType.CENTER, size: 10, color: GRAY, cs: 80, before: 20 })
@@ -132,27 +133,33 @@
       })]
     })], { alignment: D.AlignmentType.CENTER });
 
-    var titleCell = [
+    var left = [
       para(c.titre1, { align: D.AlignmentType.CENTER, size: 16, color: GRAY, cs: 160 }),
       para(c.titre2, { align: D.AlignmentType.CENTER, size: 34, bold: true, color: DARK, before: 60, after: 120 }),
-      para(c.titreEn, { align: D.AlignmentType.CENTER, size: 10.5, italics: true, color: GRAY, cs: 60, after: 360 }),
+      para(c.titreEn, { align: D.AlignmentType.CENTER, size: 10.5, italics: true, color: GRAY, cs: 60, after: 300 }),
       accent,
-      para('', { size: 4, after: 360 }),
+      para('', { size: 2 })
+    ];
+    var right = [
       para('ANNÉE SCOLAIRE', { align: D.AlignmentType.CENTER, size: 11, color: GRAY, cs: 120 }),
       para(c.annee, { align: D.AlignmentType.CENTER, size: 30, bold: true, color: GREEN, before: 40, after: 20 }),
-      para('School year ' + c.annee, { align: D.AlignmentType.CENTER, size: 9.5, italics: true, color: GRAY, after: 380 }),
+      para('School year ' + c.annee, { align: D.AlignmentType.CENTER, size: 9.5, italics: true, color: GRAY, after: 300 }),
       box,
       para('', { size: 2 })
     ];
-    kids.push(gap(500));
-    kids.push(mkTable([W], [new D.TableRow({
-      height: { value: 8500, rule: D.HeightRule.EXACT }, cantSplit: true,
-      children: [mkCell('', { width: W, borders: NO_BORDERS, valign: D.VerticalAlign.CENTER, children: titleCell })]
+    var divider = { top: NB, bottom: NB, right: NB, left: { style: D.BorderStyle.SINGLE, size: 8, color: LINE } };
+    kids.push(gap(260));
+    kids.push(mkTable([8300, 6538], [new D.TableRow({
+      height: { value: 4700, rule: D.HeightRule.EXACT }, cantSplit: true,
+      children: [
+        mkCell('', { width: 8300, borders: NO_BORDERS, valign: D.VerticalAlign.CENTER, margins: { top: 0, bottom: 0, left: 200, right: 300 }, children: left }),
+        mkCell('', { width: 6538, borders: divider, valign: D.VerticalAlign.CENTER, margins: { top: 0, bottom: 0, left: 300, right: 200 }, children: right })
+      ]
     })], { noBorders: true }));
 
     // pied de couverture
     var etabli = 'Établi à ' + (c.lieu || '…') + (c.date ? ', le ' + c.date : '');
-    kids.push(para('Inspection d’Arrondissement de l’Éducation de Base de ' + (c.iaeb || '…'), { align: D.AlignmentType.CENTER, size: 10, bold: true, color: DARK, before: 120 }));
+    kids.push(para('Inspection d’Arrondissement de l’Éducation de Base de ' + (c.iaeb || '…'), { align: D.AlignmentType.CENTER, size: 10, bold: true, color: DARK, before: 200 }));
     kids.push(para(etabli, { align: D.AlignmentType.CENTER, size: 9.5, color: GRAY, before: 40, after: 160 }));
     kids.push(tricolor(W, 150));
     kids.push(tiny());
@@ -160,7 +167,9 @@
   }
 
   // ---------- tableaux ----------
-  var WN = 775, W0 = 1000;
+  var PAGE_W = 15238;                 // largeur utile (A4 paysage, marges 800)
+  var HALF = 7500, GAPW = PAGE_W - 2 * HALF;
+  var WN = 541, W0 = HALF - 12 * WN;   // un tableau = une moitié de page
   var WIDTHS = [W0].concat(new Array(12).fill(WN));
 
   function banner(text, width) {
@@ -202,13 +211,44 @@
     return mkTable(WIDTHS, rows);
   }
 
+  // deux blocs côte à côte (tableau imbriqué sans bordures)
+  function pairRow(l, r) {
+    var nm = { top: 0, bottom: 0, left: 0, right: 0 };
+    return mkTable([HALF, GAPW, HALF], [new D.TableRow({
+      cantSplit: true,
+      children: [
+        mkCell('', { width: HALF, borders: NO_BORDERS, margins: nm, valign: D.VerticalAlign.TOP, children: [l, tiny()] }),
+        mkCell('', { width: GAPW, borders: NO_BORDERS, margins: nm, children: [tiny()] }),
+        mkCell('', { width: HALF, borders: NO_BORDERS, margins: nm, valign: D.VerticalAlign.TOP, children: [r, tiny()] })
+      ]
+    })], { noBorders: true });
+  }
+
+  function legendBlock() {
+    var L = function (t) { return para(t, { size: 9, align: D.AlignmentType.LEFT, after: 40, color: GRAY }); };
+    return mkTable([HALF], [new D.TableRow({
+      children: [mkCell('', {
+        width: HALF, fill: 'F7F7F2',
+        borders: { top: NB, bottom: NB, right: NB, left: { style: D.BorderStyle.SINGLE, size: 24, color: YELLOW } },
+        margins: { top: 100, bottom: 100, left: 160, right: 140 },
+        children: [
+          para('Lecture des tableaux :', { size: 9.5, bold: true, color: DARK, after: 40 }),
+          L('G = garçons, F = filles, T = total (G + F).'),
+          L('Admis = élèves ayant obtenu ECA, A ou A+.'),
+          L('% de réussite = admis ÷ présents × 100.'),
+          L('Public = Français + Anglais ; IAEB = Public + Privé + Informel.')
+        ]
+      })]
+    })], { noBorders: true });
+  }
+
   function obsBlock(lines) {
     var kids = [para('Observations :', { size: 9.5, bold: true, color: DARK, after: 40 })];
     if (!lines.length) kids.push(para('…', { size: 9.5, color: GRAY }));
     lines.forEach(function (l) { kids.push(para(l, { size: 9.5, align: D.AlignmentType.JUSTIFIED, after: 40 })); });
-    return mkTable([sum(WIDTHS)], [new D.TableRow({
+    return mkTable([HALF], [new D.TableRow({
       children: [mkCell('', {
-        width: sum(WIDTHS), fill: 'F7F7F2',
+        width: HALF, fill: 'F7F7F2',
         borders: { top: NB, bottom: NB, right: NB, left: { style: D.BorderStyle.SINGLE, size: 24, color: YELLOW } },
         margins: { top: 100, bottom: 100, left: 160, right: 140 }, children: kids
       })]
@@ -216,20 +256,23 @@
   }
 
   function competencePages(c) {
-    var out = [], total = sum(WIDTHS);
+    var out = [];
     c.pages.forEach(function (pg, i) {
-      out.push(i === 0 ? tiny({ pageBreakBefore: true }) : tiny({ pageBreakBefore: true }));
-      out.push(banner(c.title + (i === 1 ? '  (suite)' : ''), total));
+      out.push(tiny({ pageBreakBefore: true }));
+      out.push(banner(c.title + (i === 1 ? '  (suite)' : ''), PAGE_W));
       out.push(gap(140));
-      pg.tables.forEach(function (t) { out.push(dataTable(t)); out.push(gap(200)); });
-      if (pg.obs) out.push(obsBlock(pg.obs));
+      var t = pg.tables;
+      var slot = pg.obs ? obsBlock(pg.obs) : legendBlock();
+      out.push(pairRow(dataTable(t[0]), dataTable(t[1])));
+      out.push(gap(200));
+      out.push(pairRow(dataTable(t[2]), slot));
     });
     return out;
   }
 
   // ---------- synthèse ----------
   function synthTable(rows) {
-    var LW = 2900, NW = 610, widths = [LW].concat(new Array(12).fill(NW));
+    var LW = 3400, NW = 986, widths = [LW].concat(new Array(12).fill(NW));
     var hc = { fill: GREEN, color: 'FFFFFF', bold: true, size: 7.5 };
     var trs = [];
     trs.push(new D.TableRow({ cantSplit: true, tableHeader: true, children: [
@@ -258,12 +301,12 @@
   }
 
   function synthesePages(s) {
-    var total = sum(WIDTHS), out = [];
+    var total = PAGE_W, out = [];
     out.push(tiny({ pageBreakBefore: true }));
     out.push(banner('SYNTHÈSE GÉNÉRALE', total));
     out.push(gap(140));
     out.push(synthTable(s.rows));
-    out.push(gap(260));
+    out.push(tiny({ pageBreakBefore: true }));   // l'analyse commence sur sa propre page
     out.push(banner('SYNTHÈSE GÉNÉRALE : ANALYSE', total));
     out.push(gap(160));
     if (s.intro) out.push(para(s.intro, { size: 10, align: D.AlignmentType.JUSTIFIED, after: 140 }));
@@ -283,8 +326,8 @@
     var cover = {
       properties: {
         page: {
-          size: { width: 11906, height: 16838, orientation: D.PageOrientation.PORTRAIT },
-          margin: { top: 850, bottom: 850, left: 1000, right: 1000, header: 300, footer: 300 },
+          size: { width: 11906, height: 16838, orientation: D.PageOrientation.LANDSCAPE },
+          margin: { top: 700, bottom: 700, left: 1000, right: 1000, header: 300, footer: 300 },
           borders: {
             pageBorders: { display: D.PageBorderDisplay.ALL_PAGES, offsetFrom: D.PageBorderOffsetFrom.PAGE, zOrder: D.PageBorderZOrder.FRONT },
             pageBorderTop: { style: D.BorderStyle.DOUBLE, size: 8, color: GREEN, space: 20 },
@@ -302,7 +345,7 @@
     body.push.apply(body, synthesePages(rep.synthese));
 
     var tables = {
-      properties: { page: { size: { width: 11906, height: 16838, orientation: D.PageOrientation.PORTRAIT }, margin: { top: 800, bottom: 800, left: 800, right: 800, header: 300, footer: 350 } } },
+      properties: { page: { size: { width: 11906, height: 16838, orientation: D.PageOrientation.LANDSCAPE }, margin: { top: 800, bottom: 800, left: 800, right: 800, header: 300, footer: 350 } } },
       footers: {
         default: new D.Footer({
           children: [new D.Paragraph({

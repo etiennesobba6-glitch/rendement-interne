@@ -274,14 +274,14 @@
       '<button class="btn sec sm" data-act="importjson" type="button">Importer des données</button>' +
       '<button class="btn sec sm" data-act="nextperiod" type="button">Nouveau trimestre</button>' +
       '<button class="btn danger sm" data-act="wipe" type="button">Tout effacer</button></div>' +
-      '<h3>Aperçu (page 1 = couverture, tableaux dès la page 2)</h3>' +
+      '<h3>Aperçu (paysage : page 1 = couverture, tableaux dès la page 2)</h3>' +
       '<div id="printRoot" class="prev-wrap"><div class="prev-scale">' + RIPreview.render(RIReport.buildReport(D)) + '</div></div>';
   }
   function fitPreview() {
     var w = $('.prev-wrap'), s = $('.prev-scale');
     if (!w || !s) return;
-    var k = Math.min(1, (w.clientWidth - 16) / 794);
-    s.style.width = '794px'; s.style.transform = 'scale(' + k + ')';
+    var k = Math.min(1, (w.clientWidth - 16) / 1123);
+    s.style.width = '1123px'; s.style.transform = 'scale(' + k + ')';
     w.style.height = (s.scrollHeight * k + 16) + 'px';
   }
 
