@@ -1,0 +1,43 @@
+name: Construire l'application Windows 7 (32 bits)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows7:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Préparer le dossier de construction
+        run: |
+          mkdir w7
+          cp -r index.html manifest.json icon.svg css js vendor main.js build w7/
+          cp win7/package.json w7/package.json
+      - name: Installer les dépendances (Electron 22)
+        working-directory: w7
+        run: npm install
+      - name: Construire le .exe 32 bits
+        working-directory: w7
+        run: npm run dist
+      - name: Publier les fichiers (artefact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rendement-interne-Windows7-32bits
+          path: w7/dist/*.exe
+      - name: Publier une version (Release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows7-latest
+          name: Application Windows 7 - 32 bits (dernière version)
+          files: w7/dist/*.exe

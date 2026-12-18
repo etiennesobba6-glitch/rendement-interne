@@ -1,0 +1,36 @@
+{
+  "name": "rendement-interne-win7",
+  "version": "1.0.0",
+  "description": "Rendement interne — version Windows 7 / 32 bits (Electron 22, dernière version compatible Windows 7).",
+  "author": "IAEB Guider",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "dist": "electron-builder --win --ia32 --publish never"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "cm.iaeb.rendementinterne",
+    "productName": "Rendement interne",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "index.html", "manifest.json", "icon.svg", "css/**", "js/**", "vendor/**", "build/icon.png"],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["ia32"] },
+        { "target": "portable", "arch": ["ia32"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Rendement interne"
+    },
+    "artifactName": "Rendement-interne-Win7-32bits-${version}.${ext}"
+  },
+  "license": "UNLICENSED"
+}
