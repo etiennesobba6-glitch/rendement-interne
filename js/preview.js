@@ -60,16 +60,10 @@
 
   function render(rep) {
     var out = [cover(rep.cover)];
-    var legend = '<div class="rp-obs rp-legend"><b>Lecture des tableaux :</b>' +
-      '<p>G = garçons, F = filles, T = total (G + F).</p><p>Admis = élèves ayant obtenu ECA, A ou A+.</p>' +
-      '<p>% de réussite = admis ÷ présents × 100.</p><p>Public = Français + Anglais ; IAEB = Public + Privé + Informel.</p></div>';
     rep.competences.forEach(function (c) {
       c.pages.forEach(function (pg, i) {
-        var t = pg.tables;
         out.push('<section class="rp-page"><div class="rp-banner">' + esc(c.title) + (i ? ' (suite)' : '') + '</div>' +
-          '<div class="rp-grid"><div>' + table(t[0]) + '</div><div>' + table(t[1]) + '</div>' +
-          '<div>' + table(t[2]) + '</div><div>' + (pg.obs ? obs(pg.obs) : legend) + '</div></div>' +
-          '<div class="rp-foot">' + esc(rep.footer) + '</div></section>');
+          pg.tables.map(table).join('') + (pg.obs ? obs(pg.obs) : '') + '<div class="rp-foot">' + esc(rep.footer) + '</div></section>');
       });
     });
     var s = rep.synthese;

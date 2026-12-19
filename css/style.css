@@ -89,9 +89,9 @@ table.mini tr.tot td{background:#eef2f0;font-weight:700}
 
 /* ---------- Pages du rapport (aperçu + impression) ---------- */
 .rp-page{width:1123px;height:794px;background:#fff;margin:0 0 14px;padding:28px 34px 34px;position:relative;overflow:hidden;color:#1f2a27;font-family:Calibri,Carlito,"Segoe UI",sans-serif;box-shadow:0 1px 6px rgba(0,0,0,.18)}
-.rp-banner{background:var(--dark);color:#fff;font-weight:700;font-size:15px;padding:8px 12px;margin:0 0 12px}
-.rp-t{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:10px;font-variant-numeric:tabular-nums;table-layout:fixed}
-.rp-t th,.rp-t td{border:1px solid #a6b8b1;padding:2px 3px;text-align:center}
+.rp-banner{background:var(--dark);color:#fff;font-weight:700;font-size:15px;padding:7px 12px;margin:0 0 8px}
+.rp-t{width:100%;border-collapse:collapse;margin:0 0 8px;font-size:10px;font-variant-numeric:tabular-nums;table-layout:fixed}
+.rp-t th,.rp-t td{border:1px solid #a6b8b1;padding:1px 3px;text-align:center}
 .rp-t thead th{background:var(--green);color:#fff}
 .rp-t thead tr:nth-child(3) th{background:#3a9c82}
 .rp-t .tt{background:var(--tint);color:var(--dark);text-align:left;font-size:11px}
@@ -102,8 +102,6 @@ table.mini tr.tot td{background:#eef2f0;font-weight:700}
 .rp-t tr.tot td{background:#eef2f0;font-weight:700;font-size:inherit;color:inherit}
 .rp-t .nil{color:#999}
 .rp-t.synth .lb{text-align:left;width:26%}
-.rp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;align-items:start}
-.rp-legend p{color:var(--mut);font-size:11px}
 .rp-obs{border-left:5px solid var(--yellow);background:#f7f7f2;padding:9px 12px;font-size:12px;text-align:justify}
 .rp-obs p{margin:4px 0}.rp-obs b{color:var(--dark)}
 .rp-foot{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:10px;color:var(--mut)}
