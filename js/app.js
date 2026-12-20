@@ -318,7 +318,7 @@
       if (d.in === 'eff') D.eff[d.sub][d.cls][d.f] = v; else D.adm[d.k][d.sub][d.cls][d.f] = v;
       save(); live();
     } else if (d.h) {
-      D.header[d.h] = d.h === 'trimestre' ? +t.value : t.value; save(); chrome();
+      D.header[d.h] = d.h === 'trimestre' ? +t.value : t.value; if (d.h === 'annee' && window.Years) window.Years.rename(t.value); save(); chrome();
     } else if (d.hl) {
       var pr = d.hl.split(':'); D.header.lines[+pr[0]][pr[1]] = t.value; save();
     } else if (d.obs) {

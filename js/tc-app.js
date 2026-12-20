@@ -58,7 +58,7 @@
     return '#/tc';
   }
   function setBar(title, sub, parts, showTabs) {
-    $('#tcTitle').textContent = title; $('#tcSub').textContent = sub || '';
+    $('#tcTitle').textContent = title; $('#tcSub').textContent = (sub || '') + (window.Years ? ' · ' + window.Years.current() : '');
     $('#tcBack').setAttribute('data-href', parentOf(parts));
     $('#tc-tabbar').hidden = !showTabs;
   }
@@ -73,7 +73,9 @@
       setBar('Taux de couverture', 'Programmes et heures', parts, false);
       v.innerHTML = '<h2>Taux de couverture</h2><p class="lead">Choisissez le sous-système.</p>' +
         bigBtn('#/tc/fr', '📘', 'Sous-système francophone', 'Écoles préscolaires · Écoles primaires') +
-        bigBtn('#/tc/en', '📗', 'Sous-système anglophone', 'Nursery schools · Primary schools');
+        bigBtn('#/tc/en', '📗', 'Sous-système anglophone', 'Nursery schools · Primary schools') +
+        '<h3>Toutes les fiches</h3><p class="lead">Un seul fichier Word : préscolaire et primaire francophones, puis nursery et primary anglophones (programmes puis heures pour chaque fiche).</p>' +
+        '<div class="btns"><button class="btn block" data-a="docxall">Exporter toutes les fiches (Word)</button></div>';
     } else if (parts[0] === 'fr' || parts[0] === 'en') {
       var fr = parts[0] === 'fr';
       setBar(fr ? 'Sous-système francophone' : 'Sous-système anglophone', 'Taux de couverture', parts, false);
@@ -123,29 +125,33 @@
     S.cls[fid] = cur;
     var out = TC.compute(D, fid, kind, cur), sec = TC.sectionFor(fid, kind, cur);
     var hasSub = sec.rows.some(function (r) { return r.t === 's'; });
-    var h = '<div class="seg" id="tcSeg">' + cl.map(function (c) {
+    var n = D.trim || 1, st = ' style="--c:' + (n + 1) + '"';
+    var h = '<div class="seg trim" id="tcTrim"><span class="lab">' + (en ? 'Term' : 'Trimestre') + '</span>' + [1, 2, 3].map(function (t) {
+      return '<button type="button" data-trim="' + t + '" class="' + (t === n ? 'on' : '') + '">' + (en ? 'Term ' : 'T') + t + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="seg" id="tcSeg">' + cl.map(function (c) {
       return '<button type="button" data-cls="' + c.id + '" class="' + (c.id === cur ? 'on' : '') + '">' + esc(c.label) + '</button>';
     }).join('') + '</div>';
     h += '<h2>' + esc(K.title.replace(/^FICHE (DU|DES) /, '').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); })) + '</h2>';
     h += '<p class="lead">' + (en ? 'Enter the cumulative figures at the end of each term. Totals and rates are calculated automatically.' :
       'Saisissez les valeurs cumulées à la fin de chaque trimestre. Les totaux et les taux sont calculés automatiquement.') +
       (unit === 'h' ? ' ' + (en ? 'Hours: 13h30 or 13,5.' : 'Heures : 13h30 ou 13,5.') : '') + '</p>';
-    h += '<div class="tchead"><span>' + esc(en ? 'Annual' : 'Annuel') + '</span><span>T1</span><span>T2</span><span>T3</span></div>';
+    h += '<div class="tchead"' + st + '><span>' + esc(en ? 'Annual' : 'Annuel') + '</span>' + [1, 2, 3].slice(0, n).map(function (t) { return '<span>T' + t + '</span>'; }).join('') + '</div>';
     out.forEach(function (o) {
       var r = o.row, derived = r.t !== 'i', cls = 'tcr ' + r.t + ((hasSub && r.dom) ? ' dom' : '');
-      h += '<div class="' + cls + '" data-rid="' + r.id + '"><div class="tcl">' + esc(r.label) + '</div><div class="tcg">';
+      h += '<div class="' + cls + '" data-rid="' + r.id + '"><div class="tcl">' + esc(r.label) + '</div><div class="tcg"' + st + '>';
       if (derived) {
         h += '<span class="ro" data-s="q">' + esc(o.na ? '/' : TC.toInput(o.q, unit)) + '</span>';
-        for (var i = 0; i < 3; i++) h += '<span class="ro" data-s="f' + i + '">' + esc(TC.toInput(o.f[i], unit)) + '</span>';
+        for (var i = 0; i < n; i++) h += '<span class="ro" data-s="f' + i + '">' + esc(TC.toInput(o.f[i], unit)) + '</span>';
       } else {
         h += '<input class="num tq' + (o.edited ? ' ed' : '') + '" data-r="' + r.id + '" data-k="q" inputmode="decimal" autocomplete="off" value="' + esc(TC.toInput(o.q, unit)) + '" aria-label="' + esc(r.label) + ' — quota">';
-        for (var j = 0; j < 3; j++) h += o.na ? '<span class="ro">/</span>' :
+        for (var j = 0; j < n; j++) h += (o.na || j < n - 1) ? '<span class="ro' + (j < n - 1 ? ' past' : '') + '">' + (o.na ? '/' : esc(TC.toInput(o.f[j], unit)) || '–') + '</span>' :
           '<input class="num" data-r="' + r.id + '" data-k="' + j + '" inputmode="decimal" autocomplete="off" value="' + esc(TC.toInput(o.f[j], unit)) + '" aria-label="' + esc(r.label) + ' — T' + (j + 1) + '">';
       }
-      h += '</div><div class="tcp"><span></span>';
-      for (var p = 0; p < 3; p++) h += '<span class="pc ' + pcClass(o.pct[p]) + '" data-s="p' + p + '">' + (o.na ? '/' : pcHtml(o.pct[p])) + '</span>';
+      h += '</div><div class="tcp"' + st + '><span></span>';
+      for (var p = 0; p < n; p++) h += '<span class="pc ' + pcClass(o.pct[p]) + '" data-s="p' + p + '">' + (o.na ? '/' : pcHtml(o.pct[p])) + '</span>';
       h += '</div>';
-      if (o.q2 != null) h += '<div class="tcq2"><label>' + (en ? 'Target for T1 and T2' : 'Objectif cumulé T1 et T2') + ' <input class="num sm' + (o.q2 !== r.qt ? ' ed' : '') + '" data-r="' + r.id + '" data-k="q2" inputmode="decimal" value="' + esc(TC.toInput(o.q2, unit)) + '"></label></div>';
+      if (o.q2 != null && n <= 2) h += '<div class="tcq2"><label>' + (en ? 'Target for T1 and T2' : 'Objectif cumulé T1 et T2') + ' <input class="num sm' + (o.q2 !== r.qt ? ' ed' : '') + '" data-r="' + r.id + '" data-k="q2" inputmode="decimal" value="' + esc(TC.toInput(o.q2, unit)) + '"></label></div>';
       h += '</div>';
     });
     return h;
@@ -154,14 +160,14 @@
   // mise à jour en direct sans tout redessiner
   function live() {
     var fid = S.fid, kind = S.tab, cls = S.cls[fid];
-    var K = F[fid].kinds[kind], unit = K.unit;
+    var K = F[fid].kinds[kind], unit = K.unit, n = D.trim || 1;
     TC.compute(D, fid, kind, cls).forEach(function (o) {
       var row = $('#tc-view [data-rid="' + o.id + '"]'); if (!row) return;
       if (o.row.t !== 'i') {
         var q = row.querySelector('[data-s=q]'); if (q) q.textContent = o.na ? '/' : TC.toInput(o.q, unit);
-        for (var i = 0; i < 3; i++) { var e = row.querySelector('[data-s=f' + i + ']'); if (e) e.textContent = TC.toInput(o.f[i], unit); }
+        for (var i = 0; i < n; i++) { var e = row.querySelector('[data-s=f' + i + ']'); if (e) e.textContent = TC.toInput(o.f[i], unit); }
       }
-      for (var p = 0; p < 3; p++) { var c = row.querySelector('[data-s=p' + p + ']'); if (c) { c.className = 'pc ' + pcClass(o.pct[p]); c.textContent = o.na ? '/' : pcHtml(o.pct[p]); } }
+      for (var p = 0; p < n; p++) { var c = row.querySelector('[data-s=p' + p + ']'); if (c) { c.className = 'pc ' + pcClass(o.pct[p]); c.textContent = o.na ? '/' : pcHtml(o.pct[p]); } }
     });
     var warns = TC.validate(D).filter(function (w) { return w.form === fid; });
     var bd = $('#tcBadge'); bd.hidden = !warns.length; bd.textContent = warns.length;
@@ -220,6 +226,7 @@
     var f = F[fid];
     return '<h2>Document Word</h2><p class="lead">' + esc(f.label) + ' — ' + esc(f.kinds.prog.title) + ' puis ' + esc(f.kinds.heu.title) + '. Format A4 paysage, en-tête administratif, signature.</p>' +
       '<div class="btns"><button class="btn block" data-a="docx">Générer le fichier Word (.docx)</button></div>' +
+      '<div class="btns"><button class="btn sec block" data-a="docxall">Exporter toutes les fiches en un seul fichier</button></div>' +
       '<p class="lead">Les valeurs vides restent vides dans le document. Vérifiez l’onglet « Contrôles » avant d’exporter.</p>';
   }
   function exportDocx() {
@@ -233,25 +240,37 @@
     } catch (e) { toast('Erreur : ' + e.message); }
   }
 
+  function exportAll() {
+    if (!window.docx) { toast('Bibliothèque Word indisponible'); return; }
+    try {
+      var doc = window.TCDocx.buildAll(D, TC.FORM_IDS, function (lang) { return effHeader(lang); });
+      window.docx.Packer.toBlob(doc).then(function (b) {
+        download(b, 'Taux_couverture_toutes_fiches_' + String(effHeader('fr').annee || '').replace(/[^\w]+/g, '-') + '.docx'); toast('Fichier généré');
+      });
+    } catch (e) { toast('Erreur : ' + e.message); }
+  }
+
   // ---------- événements ----------
   var view = $('#tc-view');
   view.addEventListener('input', function (e) {
     var t = e.target;
     if (t.hasAttribute && t.hasAttribute('data-r')) onInput(t);
-    else if (t.hasAttribute && t.hasAttribute('data-h')) { D.header[t.getAttribute('data-h')] = t.value; save(); }
+    else if (t.hasAttribute && t.hasAttribute('data-h')) { D.header[t.getAttribute('data-h')] = t.value; if (t.getAttribute('data-h') === 'annee' && window.Years) window.Years.rename(t.value); save(); }
   });
   view.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-r')) onChange(e.target); });
   view.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-trim')) { D.trim = +b.getAttribute('data-trim'); save(); renderForm(S.fid); return; }
     if (b.hasAttribute('data-cls')) { S.cls[S.fid] = b.getAttribute('data-cls'); renderForm(S.fid); window.scrollTo(0, 0); return; }
     if (b.hasAttribute('data-w')) {
       var w = S.warns[+b.getAttribute('data-w')];
-      S.cls[S.fid] = w.cls; S.tab = w.kind; S.goto = { row: w.row, k: String(w.term) };
+      S.cls[S.fid] = w.cls; S.tab = w.kind; D.trim = Math.max(D.trim || 1, w.term + 1); save(); S.goto = { row: w.row, k: String(w.term) };
       location.hash = '#/tc/' + S.fid + '/' + w.kind; return;
     }
     var a = b.getAttribute('data-a'); if (!a) return;
     var fid = S.fid;
     if (a === 'docx') exportDocx();
+    else if (a === 'docxall') exportAll();
     else if (a === 'exportjson') { download(new Blob([JSON.stringify(D)], { type: 'application/json' }), 'Taux_couverture_donnees.json'); toast('Données sauvegardées'); }
     else if (a === 'importjson') $('#fileTc').click();
     else if (a === 'resetq') {

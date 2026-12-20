@@ -156,7 +156,7 @@ table.mini tr.tot td{background:#eef2f0;font-weight:700}
 .bb-go{font-size:28px;color:var(--green);line-height:1}
 .bb-chip{padding:3px 9px;border-radius:999px;background:var(--tint);color:var(--dark);font-size:12px;font-weight:700}
 .brand .chip{margin-right:2px;padding:6px 12px;font-size:18px;line-height:1}
-.tchead,.tcg,.tcp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tchead,.tcg,.tcp{display:grid;grid-template-columns:repeat(var(--c,4),1fr);gap:6px}
 .tchead{position:sticky;top:56px;z-index:5;background:var(--bg);padding:6px 0;font-size:12px;font-weight:700;color:var(--mut);text-align:center;border-bottom:1px solid var(--line);margin-bottom:8px}
 .tcr{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px 6px;margin:0 0 8px}
 .tcl{font-size:14px;font-weight:600;margin:0 0 6px;color:var(--ink)}
@@ -172,3 +172,11 @@ table.mini tr.tot td{background:#eef2f0;font-weight:700}
 .tcq2{margin:6px 0 2px;font-size:12px;color:var(--mut)}
 .card.ok{background:#f1faf5;border-color:#b9e0cb}
 .warnrow{display:block;width:100%;text-align:left;font-size:14px}
+
+.seg.trim{align-items:center;margin-bottom:2px}.seg.trim .lab{font-size:13px;font-weight:700;color:var(--mut);margin-right:2px;flex:0 0 auto}
+.ro.past{background:#f4f6f5;color:#51615b;font-weight:600}
+
+.yearcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.yearcard .yl{flex:1 1 150px;font-size:12px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.yearcard select{font-size:16px;font-weight:700;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--dark)}
+.yrmore{flex:1 1 100%;font-size:13px;color:var(--mut)}.yrmore summary{cursor:pointer;padding:4px 0}.yrmore .btns{margin-top:6px}
