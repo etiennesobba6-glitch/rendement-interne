@@ -32,7 +32,13 @@ jobs:
           npx cap sync android
       - name: Compiler l'APK (release)
         working-directory: android-app/android
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          for i in 1 2 3 4; do
+            ./gradlew assembleRelease --no-daemon && exit 0
+            echo "Essai $i échoué (serveur de composants saturé ?). Nouvelle tentative dans 90 s..."
+            sleep 90
+          done
+          exit 1
       - name: Signer l'APK
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -51,7 +57,7 @@ jobs:
             $BT/apksigner verify --print-certs Rendement-interne.apk | head -3
           else
             echo "::warning::Aucune clé de signature : APK signé avec la clé de test."
-            (cd android-app/android && ./gradlew assembleDebug --no-daemon)
+            (cd android-app/android && for i in 1 2 3 4; do ./gradlew assembleDebug --no-daemon && break; sleep 90; done)
             cp android-app/android/app/build/outputs/apk/debug/app-debug.apk Rendement-interne.apk
           fi
       - uses: actions/upload-artifact@v4
