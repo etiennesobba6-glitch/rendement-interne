@@ -1,0 +1,280 @@
+/* Taux de couverture — interface (menus, saisie, contrôles, export Word). */
+(function () {
+  'use strict';
+  var TC = window.TC, KEY = 'tc_data_v1', RIKEY = 'ri_data_v1';
+  var D = load();
+  var S = { tab: 'prog', cls: {}, goto: null };
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  // ---------- stockage ----------
+  function load() {
+    try { var r = localStorage.getItem(KEY); if (r) return TC.normalize(JSON.parse(r)); } catch (e) { /* ignoré */ }
+    return TC.emptyData();
+  }
+  var saveT = null;
+  function save() {
+    clearTimeout(saveT);
+    saveT = setTimeout(function () {
+      try { localStorage.setItem(KEY, JSON.stringify(D)); }
+      catch (e) { toast('Enregistrement impossible (mémoire pleine). Exportez vos données.'); }
+    }, 250);
+  }
+  function toast(msg) {
+    var t = $('#toast'); if (!t) return; t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+  function download(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2500);
+  }
+
+  // ---------- en-tête (repris de « Rendement interne » quand c'est vide ici) ----------
+  function riHeader() {
+    var h = window.RI.defaultHeader();
+    try {
+      var r = JSON.parse(localStorage.getItem(RIKEY) || 'null');
+      if (r && r.header) ['lines', 'logo', 'annee', 'lieu', 'date', 'signataire'].forEach(function (k) { if (r.header[k]) h[k] = r.header[k]; });
+    } catch (e) { /* ignoré */ }
+    return h;
+  }
+  function effHeader(lang) {
+    var r = riHeader(), h = D.header;
+    return {
+      lines: r.lines, logo: r.logo,
+      annee: h.annee || r.annee || '', lieu: h.lieu || r.lieu || '', date: h.date || '',
+      signataire: h.signataire || r.signataire || '', titre: h.titre || window.TCDocx.DEF_TITLE[lang]
+    };
+  }
+
+  // ---------- routes ----------
+  var F = TC.CFG;
+  function parentOf(parts) {
+    if (!parts.length) return '#/';
+    if (parts.length === 1 && (parts[0] === 'fr' || parts[0] === 'en')) return '#/tc';
+    if (F[parts[0]]) return '#/tc/' + F[parts[0]].sub;
+    return '#/tc';
+  }
+  function setBar(title, sub, parts, showTabs) {
+    $('#tcTitle').textContent = title; $('#tcSub').textContent = sub || '';
+    $('#tcBack').setAttribute('data-href', parentOf(parts));
+    $('#tc-tabbar').hidden = !showTabs;
+  }
+  function bigBtn(href, ico, title, sub, extra) {
+    return '<a class="bigbtn" href="' + href + '"><span class="bb-ico">' + ico + '</span><span class="bb-t"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span>' + (extra || '') + '<span class="bb-go">›</span></a>';
+  }
+
+  function render(parts) {
+    parts = parts || [];
+    var v = $('#tc-view');
+    if (!parts.length) {
+      setBar('Taux de couverture', 'Programmes et heures', parts, false);
+      v.innerHTML = '<h2>Taux de couverture</h2><p class="lead">Choisissez le sous-système.</p>' +
+        bigBtn('#/tc/fr', '📘', 'Sous-système francophone', 'Écoles préscolaires · Écoles primaires') +
+        bigBtn('#/tc/en', '📗', 'Sous-système anglophone', 'Nursery schools · Primary schools');
+    } else if (parts[0] === 'fr' || parts[0] === 'en') {
+      var fr = parts[0] === 'fr';
+      setBar(fr ? 'Sous-système francophone' : 'Sous-système anglophone', 'Taux de couverture', parts, false);
+      var ids = fr ? ['fr-pre', 'fr-pri'] : ['en-nur', 'en-pri'];
+      v.innerHTML = '<h2>' + (fr ? 'Sous-système francophone' : 'Sous-système anglophone') + '</h2><p class="lead">' + (fr ? 'Documents en français.' : 'Documents in English.') + '</p>' +
+        ids.map(function (id) {
+          var c = TC.completeness(D, id);
+          return bigBtn('#/tc/' + id, F[id].icon, F[id].label, fr ? 'Programmes · Heures' : 'Programme · Time', '<span class="bb-chip">' + c.pct + ' %</span>');
+        }).join('');
+    } else if (F[parts[0]]) {
+      var fid = parts[0]; S.fid = fid;
+      var t = parts[1] || S.tab; if (['prog', 'heu', 'info', 'chk', 'doc'].indexOf(t) < 0) t = 'prog';
+      S.tab = t;
+      setBar(F[fid].label, F[fid].sub === 'fr' ? 'Sous-système francophone' : 'Sous-système anglophone', parts, true);
+      renderForm(fid);
+    } else { location.hash = '#/tc'; }
+    if (parts.length < 2) window.scrollTo(0, 0);
+  }
+
+  // ---------- formulaire ----------
+  function renderForm(fid) {
+    var v = $('#tc-view');
+    var tabs = $('#tc-tabbar').querySelectorAll('button');
+    [].forEach.call(tabs, function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); });
+    var warns = TC.validate(D).filter(function (w) { return w.form === fid; });
+    var bd = $('#tcBadge'); bd.hidden = !warns.length; bd.textContent = warns.length;
+    $('#tc-tabbar').querySelector('[data-t=prog] span:last-child').textContent = F[fid].kinds.prog.tab;
+    $('#tc-tabbar').querySelector('[data-t=heu] span:last-child').textContent = F[fid].kinds.heu.tab;
+    if (S.tab === 'prog' || S.tab === 'heu') v.innerHTML = rowsView(fid, S.tab);
+    else if (S.tab === 'info') v.innerHTML = infoView(fid);
+    else if (S.tab === 'chk') v.innerHTML = chkView(fid, warns);
+    else v.innerHTML = docView(fid);
+    if (S.goto) {
+      var g = S.goto; S.goto = null;
+      var el = v.querySelector('[data-r="' + g.row + '"][data-k="' + g.k + '"]');
+      if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
+    }
+  }
+
+  function pcClass(p) { return p == null ? '' : p > 100.0001 ? 'over' : p >= 75 ? 'hi' : p >= 50 ? 'mid' : 'lo'; }
+  function pcHtml(p) { return p == null ? '–' : TC.fmtP(p) + ' %'; }
+
+  function rowsView(fid, kind) {
+    var f = F[fid], K = f.kinds[kind], unit = K.unit, en = f.lang === 'en';
+    var cl = TC.classList(fid), cur = S.cls[fid];
+    if (!cl.some(function (c) { return c.id === cur; })) cur = cl[0].id;
+    S.cls[fid] = cur;
+    var out = TC.compute(D, fid, kind, cur), sec = TC.sectionFor(fid, kind, cur);
+    var hasSub = sec.rows.some(function (r) { return r.t === 's'; });
+    var h = '<div class="seg" id="tcSeg">' + cl.map(function (c) {
+      return '<button type="button" data-cls="' + c.id + '" class="' + (c.id === cur ? 'on' : '') + '">' + esc(c.label) + '</button>';
+    }).join('') + '</div>';
+    h += '<h2>' + esc(K.title.replace(/^FICHE (DU|DES) /, '').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); })) + '</h2>';
+    h += '<p class="lead">' + (en ? 'Enter the cumulative figures at the end of each term. Totals and rates are calculated automatically.' :
+      'Saisissez les valeurs cumulées à la fin de chaque trimestre. Les totaux et les taux sont calculés automatiquement.') +
+      (unit === 'h' ? ' ' + (en ? 'Hours: 13h30 or 13,5.' : 'Heures : 13h30 ou 13,5.') : '') + '</p>';
+    h += '<div class="tchead"><span>' + esc(en ? 'Annual' : 'Annuel') + '</span><span>T1</span><span>T2</span><span>T3</span></div>';
+    out.forEach(function (o) {
+      var r = o.row, derived = r.t !== 'i', cls = 'tcr ' + r.t + ((hasSub && r.dom) ? ' dom' : '');
+      h += '<div class="' + cls + '" data-rid="' + r.id + '"><div class="tcl">' + esc(r.label) + '</div><div class="tcg">';
+      if (derived) {
+        h += '<span class="ro" data-s="q">' + esc(o.na ? '/' : TC.toInput(o.q, unit)) + '</span>';
+        for (var i = 0; i < 3; i++) h += '<span class="ro" data-s="f' + i + '">' + esc(TC.toInput(o.f[i], unit)) + '</span>';
+      } else {
+        h += '<input class="num tq' + (o.edited ? ' ed' : '') + '" data-r="' + r.id + '" data-k="q" inputmode="decimal" autocomplete="off" value="' + esc(TC.toInput(o.q, unit)) + '" aria-label="' + esc(r.label) + ' — quota">';
+        for (var j = 0; j < 3; j++) h += o.na ? '<span class="ro">/</span>' :
+          '<input class="num" data-r="' + r.id + '" data-k="' + j + '" inputmode="decimal" autocomplete="off" value="' + esc(TC.toInput(o.f[j], unit)) + '" aria-label="' + esc(r.label) + ' — T' + (j + 1) + '">';
+      }
+      h += '</div><div class="tcp"><span></span>';
+      for (var p = 0; p < 3; p++) h += '<span class="pc ' + pcClass(o.pct[p]) + '" data-s="p' + p + '">' + (o.na ? '/' : pcHtml(o.pct[p])) + '</span>';
+      h += '</div>';
+      if (o.q2 != null) h += '<div class="tcq2"><label>' + (en ? 'Target for T1 and T2' : 'Objectif cumulé T1 et T2') + ' <input class="num sm' + (o.q2 !== r.qt ? ' ed' : '') + '" data-r="' + r.id + '" data-k="q2" inputmode="decimal" value="' + esc(TC.toInput(o.q2, unit)) + '"></label></div>';
+      h += '</div>';
+    });
+    return h;
+  }
+
+  // mise à jour en direct sans tout redessiner
+  function live() {
+    var fid = S.fid, kind = S.tab, cls = S.cls[fid];
+    var K = F[fid].kinds[kind], unit = K.unit;
+    TC.compute(D, fid, kind, cls).forEach(function (o) {
+      var row = $('#tc-view [data-rid="' + o.id + '"]'); if (!row) return;
+      if (o.row.t !== 'i') {
+        var q = row.querySelector('[data-s=q]'); if (q) q.textContent = o.na ? '/' : TC.toInput(o.q, unit);
+        for (var i = 0; i < 3; i++) { var e = row.querySelector('[data-s=f' + i + ']'); if (e) e.textContent = TC.toInput(o.f[i], unit); }
+      }
+      for (var p = 0; p < 3; p++) { var c = row.querySelector('[data-s=p' + p + ']'); if (c) { c.className = 'pc ' + pcClass(o.pct[p]); c.textContent = o.na ? '/' : pcHtml(o.pct[p]); } }
+    });
+    var warns = TC.validate(D).filter(function (w) { return w.form === fid; });
+    var bd = $('#tcBadge'); bd.hidden = !warns.length; bd.textContent = warns.length;
+  }
+
+  function onInput(el) {
+    var fid = S.fid, kind = S.tab, cls = S.cls[fid], rid = el.getAttribute('data-r'), k = el.getAttribute('data-k');
+    var val = TC.parseInput(el.value);
+    if (typeof val === 'number' && isNaN(val) || (k !== 'q' && val === '/')) { el.classList.add('bad'); return; }
+    el.classList.remove('bad');
+    if (k === 'q') {
+      if (val === null || val === TC.defaultQ(fid, kind, cls, rid)) { TC.setCell(D, fid, kind, cls, rid, 'q', null); el.classList.remove('ed'); }
+      else { TC.setCell(D, fid, kind, cls, rid, 'q', val); el.classList.add('ed'); }
+    } else if (k === 'q2') {
+      var row = TC.sectionFor(fid, kind, cls).rows.filter(function (r) { return r.id === rid; })[0];
+      if (val === null || val === row.qt) { TC.setCell(D, fid, kind, cls, rid, 'q2', null); el.classList.remove('ed'); }
+      else { TC.setCell(D, fid, kind, cls, rid, 'q2', val); el.classList.add('ed'); }
+    } else TC.setCell(D, fid, kind, cls, rid, k, val);
+    save(); live();
+  }
+  function onChange(el) {   // à la sortie du champ : réécrire proprement la valeur
+    var fid = S.fid, kind = S.tab, cls = S.cls[fid], rid = el.getAttribute('data-r'), k = el.getAttribute('data-k');
+    var o = TC.compute(D, fid, kind, cls).filter(function (x) { return x.id === rid; })[0], unit = F[fid].kinds[kind].unit;
+    el.classList.remove('bad');
+    el.value = k === 'q' ? TC.toInput(o.q, unit) : k === 'q2' ? TC.toInput(o.q2, unit) : TC.toInput(o.f[+k], unit);
+  }
+
+  // ---------- informations ----------
+  function infoView(fid) {
+    var f = F[fid], r = riHeader(), h = D.header, lang = f.lang;
+    function fld(k, label, ph) { return '<label class="f">' + label + '<input data-h="' + k + '" value="' + esc(h[k]) + '" placeholder="' + esc(ph) + '"></label>'; }
+    return '<h2>Informations du document</h2><p class="lead">Ces informations sont communes aux quatre documents. Les champs laissés vides reprennent ceux de « Rendement interne » (en-tête administratif, logo, année scolaire, lieu).</p>' +
+      '<div class="card">' + fld('annee', 'Année scolaire', r.annee || '2025/2026') + fld('lieu', 'Fait à', r.lieu || 'Guider') + fld('date', 'Date', 'ex. 12 décembre 2026') +
+      fld('titre', 'Titre du signataire', window.TCDocx.DEF_TITLE[lang]) + fld('signataire', 'Nom du signataire', r.signataire || '') + '</div>' +
+      '<h3>Quotas</h3><div class="btns"><button class="btn sec sm" data-a="resetq">Rétablir les quotas de la maquette (' + esc(f.label) + ')</button></div>' +
+      '<h3>Données</h3><div class="btns"><button class="btn sec sm" data-a="exportjson">Sauvegarder (JSON)</button><button class="btn sec sm" data-a="importjson">Importer</button></div>' +
+      '<div class="btns"><button class="btn danger sm" data-a="clearform">Effacer les valeurs de ce document</button><button class="btn danger sm" data-a="clearall">Tout effacer</button></div>';
+  }
+
+  // ---------- contrôles ----------
+  function chkView(fid, warns) {
+    var c = TC.completeness(D, fid);
+    var h = '<h2>Contrôles</h2><div class="card"><b>' + c.pct + ' %</b> des valeurs sont saisies (' + c.filled + ' sur ' + c.total + ').</div>';
+    if (!warns.length) return h + '<div class="card ok">Aucune anomalie détectée.</div>';
+    h += '<p class="lead">Touchez une ligne pour aller au champ concerné.</p>';
+    warns.forEach(function (w, i) {
+      var k = F[fid].kinds[w.kind].tab, cls = TC.classList(fid).filter(function (c2) { return c2.id === w.cls; })[0].label;
+      h += '<button class="card warnrow" data-w="' + i + '"><b>' + esc(cls) + ' · ' + esc(k) + '</b><br>' + esc(w.msg) + '</button>';
+    });
+    S.warns = warns;
+    return h;
+  }
+
+  // ---------- export ----------
+  function docView(fid) {
+    var f = F[fid];
+    return '<h2>Document Word</h2><p class="lead">' + esc(f.label) + ' — ' + esc(f.kinds.prog.title) + ' puis ' + esc(f.kinds.heu.title) + '. Format A4 paysage, en-tête administratif, signature.</p>' +
+      '<div class="btns"><button class="btn block" data-a="docx">Générer le fichier Word (.docx)</button></div>' +
+      '<p class="lead">Les valeurs vides restent vides dans le document. Vérifiez l’onglet « Contrôles » avant d’exporter.</p>';
+  }
+  function exportDocx() {
+    var fid = S.fid, f = F[fid];
+    if (!window.docx) { toast('Bibliothèque Word indisponible'); return; }
+    try {
+      var H = effHeader(f.lang), doc = window.TCDocx.build(D, fid, H);
+      window.docx.Packer.toBlob(doc).then(function (b) {
+        download(b, f.file + '_' + String(H.annee || '').replace(/[^\w]+/g, '-') + '.docx'); toast('Document généré');
+      });
+    } catch (e) { toast('Erreur : ' + e.message); }
+  }
+
+  // ---------- événements ----------
+  var view = $('#tc-view');
+  view.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.hasAttribute && t.hasAttribute('data-r')) onInput(t);
+    else if (t.hasAttribute && t.hasAttribute('data-h')) { D.header[t.getAttribute('data-h')] = t.value; save(); }
+  });
+  view.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-r')) onChange(e.target); });
+  view.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-cls')) { S.cls[S.fid] = b.getAttribute('data-cls'); renderForm(S.fid); window.scrollTo(0, 0); return; }
+    if (b.hasAttribute('data-w')) {
+      var w = S.warns[+b.getAttribute('data-w')];
+      S.cls[S.fid] = w.cls; S.tab = w.kind; S.goto = { row: w.row, k: String(w.term) };
+      location.hash = '#/tc/' + S.fid + '/' + w.kind; return;
+    }
+    var a = b.getAttribute('data-a'); if (!a) return;
+    var fid = S.fid;
+    if (a === 'docx') exportDocx();
+    else if (a === 'exportjson') { download(new Blob([JSON.stringify(D)], { type: 'application/json' }), 'Taux_couverture_donnees.json'); toast('Données sauvegardées'); }
+    else if (a === 'importjson') $('#fileTc').click();
+    else if (a === 'resetq') {
+      if (!confirm('Rétablir les quotas de la maquette pour ce document ?')) return;
+      var fd = D.forms[fid]; if (fd) TC.KINDS.forEach(function (k) { var kd = fd[k]; if (kd) Object.keys(kd).forEach(function (c) { Object.keys(kd[c]).forEach(function (r) { delete kd[c][r].q; delete kd[c][r].q2; if (!kd[c][r].f) delete kd[c][r]; }); }); });
+      save(); toast('Quotas rétablis');
+    } else if (a === 'clearform') { if (confirm('Effacer toutes les valeurs saisies pour ' + F[fid].label + ' ?')) { delete D.forms[fid]; save(); toast('Valeurs effacées'); renderForm(fid); } }
+    else if (a === 'clearall') { if (confirm('Tout effacer (informations et valeurs de tous les documents) ?')) { D = TC.emptyData(); save(); toast('Données effacées'); renderForm(fid); } }
+  });
+  $('#fileTc').addEventListener('change', function (e) {
+    var file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try { var nd = TC.normalize(JSON.parse(rd.result)); if (confirm('Remplacer les données actuelles par celles du fichier ?')) { D = nd; save(); renderForm(S.fid); toast('Données importées'); } }
+      catch (er) { toast('Fichier illisible'); }
+    };
+    rd.readAsText(file);
+  });
+  $('#tc-tabbar').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    location.hash = '#/tc/' + S.fid + '/' + b.getAttribute('data-t');
+  });
+  $('#tcBack').addEventListener('click', function () { location.hash = this.getAttribute('data-href'); });
+  $('#tcHome').addEventListener('click', function () { location.hash = '#/'; });
+
+  window.TCApp = { render: render };
+})();

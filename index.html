@@ -4,37 +4,75 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a4d3c">
-<title>Rendement interne</title>
+<title>IAEB — Rapports</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <span class="brand-mark"><i></i><i></i><i></i></span>
-    <div>
-      <h1>Rendement interne</h1>
-      <p id="subtitle">IAEB</p>
-    </div>
+
+<!-- ACCUEIL -->
+<section id="screen-home" class="screen" hidden>
+  <div class="home">
+    <div class="home-mark"><i></i><i></i><i></i></div>
+    <h1>IAEB — Rapports</h1>
+    <p class="lead">Que voulez-vous produire ?</p>
+    <a class="bigbtn" href="#/ri"><span class="bb-ico">📊</span><span class="bb-t"><b>Rendement interne</b><small>Rapport trimestriel : effectifs, admis, taux</small></span><span class="bb-go">›</span></a>
+    <a class="bigbtn" href="#/tc"><span class="bb-ico">📚</span><span class="bb-t"><b>Taux de couverture</b><small>Programmes et heures · préscolaire et primaire</small></span><span class="bb-go">›</span></a>
   </div>
-  <button id="progress" class="chip" type="button" title="Voir les contrôles">0 %</button>
-</header>
+</section>
 
-<main id="view" class="view" tabindex="-1"></main>
+<!-- RENDEMENT INTERNE (application d'origine) -->
+<section id="screen-ri" class="screen" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <button id="riHome" class="chip" type="button" aria-label="Accueil">‹</button>
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <div>
+        <h1>Rendement interne</h1>
+        <p id="subtitle">IAEB</p>
+      </div>
+    </div>
+    <button id="progress" class="chip" type="button" title="Voir les contrôles">0 %</button>
+  </header>
+  <main id="view" class="view" tabindex="-1"></main>
+  <nav class="tabbar" id="tabbar" aria-label="Navigation">
+    <button data-tab="head"><span class="ico">📝</span><span>En-tête</span></button>
+    <button data-tab="eff"><span class="ico">👥</span><span>Effectifs</span></button>
+    <button data-tab="adm"><span class="ico">✅</span><span>Admis</span></button>
+    <button data-tab="txt"><span class="ico">💬</span><span>Textes</span></button>
+    <button data-tab="chk"><span class="ico">🔎</span><span>Contrôles<b id="badge" hidden></b></span></button>
+    <button data-tab="rep"><span class="ico">📄</span><span>Rapport</span></button>
+  </nav>
+</section>
 
-<nav class="tabbar" id="tabbar" aria-label="Navigation">
-  <button data-tab="head"><span class="ico">📝</span><span>En-tête</span></button>
-  <button data-tab="eff"><span class="ico">👥</span><span>Effectifs</span></button>
-  <button data-tab="adm"><span class="ico">✅</span><span>Admis</span></button>
-  <button data-tab="txt"><span class="ico">💬</span><span>Textes</span></button>
-  <button data-tab="chk"><span class="ico">🔎</span><span>Contrôles<b id="badge" hidden></b></span></button>
-  <button data-tab="rep"><span class="ico">📄</span><span>Rapport</span></button>
-</nav>
+<!-- TAUX DE COUVERTURE -->
+<section id="screen-tc" class="screen" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <button id="tcBack" class="chip" type="button" aria-label="Retour">‹</button>
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <div>
+        <h1 id="tcTitle">Taux de couverture</h1>
+        <p id="tcSub"></p>
+      </div>
+    </div>
+    <button id="tcHome" class="chip" type="button" aria-label="Accueil">🏠</button>
+  </header>
+  <main id="tc-view" class="view" tabindex="-1"></main>
+  <nav class="tabbar" id="tc-tabbar" aria-label="Navigation" hidden>
+    <button data-t="prog"><span class="ico">📋</span><span>Programmes</span></button>
+    <button data-t="heu"><span class="ico">⏱️</span><span>Heures</span></button>
+    <button data-t="info"><span class="ico">📝</span><span>Infos</span></button>
+    <button data-t="chk"><span class="ico">🔎</span><span>Contrôles<b id="tcBadge" hidden></b></span></button>
+    <button data-t="doc"><span class="ico">📄</span><span>Word</span></button>
+  </nav>
+</section>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileJson" accept="application/json,.json" hidden>
 <input type="file" id="fileLogo" accept="image/*" hidden>
+<input type="file" id="fileTc" accept="application/json,.json" hidden>
 
 <script src="vendor/docx.iife.js"></script>
 <script src="js/core.js"></script>
@@ -43,5 +81,10 @@
 <script src="js/export-docx.js"></script>
 <script src="js/preview.js"></script>
 <script src="js/app.js"></script>
+<script src="js/tc-config.js"></script>
+<script src="js/tc-core.js"></script>
+<script src="js/tc-docx.js"></script>
+<script src="js/tc-app.js"></script>
+<script src="js/nav.js"></script>
 </body>
 </html>
