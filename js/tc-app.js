@@ -3,7 +3,7 @@
   'use strict';
   var TC = window.TC, KEY = 'tc_data_v1', RIKEY = 'ri_data_v1';
   var D = load();
-  var S = { tab: 'prog', cls: {}, goto: null };
+  var S = { tab: 'prog', cls: {}, goto: null, qEdit: false };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
@@ -86,7 +86,7 @@
           return bigBtn('#/tc/' + id, F[id].icon, F[id].label, fr ? 'Programmes · Heures' : 'Programme · Time', '<span class="bb-chip">' + c.pct + ' %</span>');
         }).join('');
     } else if (F[parts[0]]) {
-      var fid = parts[0]; S.fid = fid;
+      var fid = parts[0]; if (S.fid !== fid) S.qEdit = false; S.fid = fid;
       var t = parts[1] || S.tab; if (['prog', 'heu', 'info', 'chk', 'doc'].indexOf(t) < 0) t = 'prog';
       S.tab = t;
       setBar(F[fid].label, F[fid].sub === 'fr' ? 'Sous-système francophone' : 'Sous-système anglophone', parts, true);
@@ -136,6 +136,8 @@
     h += '<p class="lead">' + (en ? 'Enter the cumulative figures at the end of each term. Totals and rates are calculated automatically.' :
       'Saisissez les valeurs cumulées à la fin de chaque trimestre. Les totaux et les taux sont calculés automatiquement.') +
       (unit === 'h' ? ' ' + (en ? 'Hours: 13h30 or 13,5.' : 'Heures : 13h30 ou 13,5.') : '') + '</p>';
+    h += '<div class="qbar"><span>' + (S.qEdit ? '🔓 ' + (en ? 'Annual totals can be edited' : 'Totaux annuels modifiables') : '🔒 ' + (en ? 'Annual totals locked' : 'Totaux annuels verrouillés')) + '</span>' +
+      '<button type="button" class="btn sec sm" data-a="qlock">' + (S.qEdit ? (en ? 'Lock' : 'Verrouiller') : (en ? 'Edit' : 'Modifier')) + '</button></div>';
     h += '<div class="tchead"' + st + '><span>' + esc(en ? 'Annual' : 'Annuel') + '</span>' + [1, 2, 3].slice(0, n).map(function (t) { return '<span>T' + t + '</span>'; }).join('') + '</div>';
     out.forEach(function (o) {
       var r = o.row, derived = r.t !== 'i', cls = 'tcr ' + r.t + ((hasSub && r.dom) ? ' dom' : '');
@@ -144,14 +146,15 @@
         h += '<span class="ro" data-s="q">' + esc(o.na ? '/' : TC.toInput(o.q, unit)) + '</span>';
         for (var i = 0; i < n; i++) h += '<span class="ro" data-s="f' + i + '">' + esc(TC.toInput(o.f[i], unit)) + '</span>';
       } else {
-        h += '<input class="num tq' + (o.edited ? ' ed' : '') + '" data-r="' + r.id + '" data-k="q" inputmode="decimal" autocomplete="off" value="' + esc(TC.toInput(o.q, unit)) + '" aria-label="' + esc(r.label) + ' — quota">';
+        h += S.qEdit ? '<input class="num tq' + (o.edited ? ' ed' : '') + '" data-r="' + r.id + '" data-k="q" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="' + esc(TC.toInput(o.q, unit)) + '" aria-label="' + esc(r.label) + ' — quota">'
+          : '<span class="ro lockq' + (o.edited ? ' ed' : '') + '" title="' + esc(en ? 'Annual total (locked)' : 'Total annuel (verrouillé)') + '">' + esc(o.na ? '/' : TC.toInput(o.q, unit)) + '</span>';
         for (var j = 0; j < n; j++) h += (o.na || j < n - 1) ? '<span class="ro' + (j < n - 1 ? ' past' : '') + '">' + (o.na ? '/' : esc(TC.toInput(o.f[j], unit)) || '–') + '</span>' :
-          '<input class="num" data-r="' + r.id + '" data-k="' + j + '" inputmode="decimal" autocomplete="off" value="' + esc(TC.toInput(o.f[j], unit)) + '" aria-label="' + esc(r.label) + ' — T' + (j + 1) + '">';
+          '<input class="num" data-r="' + r.id + '" data-k="' + j + '" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="' + esc(TC.toInput(o.f[j], unit)) + '" aria-label="' + esc(r.label) + ' — T' + (j + 1) + '">';
       }
       h += '</div><div class="tcp"' + st + '><span></span>';
       for (var p = 0; p < n; p++) h += '<span class="pc ' + pcClass(o.pct[p]) + '" data-s="p' + p + '">' + (o.na ? '/' : pcHtml(o.pct[p])) + '</span>';
       h += '</div>';
-      if (o.q2 != null && n <= 2) h += '<div class="tcq2"><label>' + (en ? 'Target for T1 and T2' : 'Objectif cumulé T1 et T2') + ' <input class="num sm' + (o.q2 !== r.qt ? ' ed' : '') + '" data-r="' + r.id + '" data-k="q2" inputmode="decimal" value="' + esc(TC.toInput(o.q2, unit)) + '"></label></div>';
+      if (o.q2 != null && n <= 2) h += '<div class="tcq2"><label>' + (en ? 'Target for T1 and T2' : 'Objectif cumulé T1 et T2') + ' ' + (S.qEdit ? '<input class="num sm' + (o.q2 !== r.qt ? ' ed' : '') + '" data-r="' + r.id + '" data-k="q2" inputmode="decimal" enterkeyhint="next" value="' + esc(TC.toInput(o.q2, unit)) + '">' : '<b>' + esc(TC.toInput(o.q2, unit)) + '</b>') + '</label></div>';
       h += '</div>';
     });
     return h;
@@ -253,10 +256,18 @@
   // ---------- événements ----------
   var view = $('#tc-view');
   view.addEventListener('input', function (e) {
-    var t = e.target;
+    var t = e.target; t._dirty = true;
     if (t.hasAttribute && t.hasAttribute('data-r')) onInput(t);
     else if (t.hasAttribute && t.hasAttribute('data-h')) { D.header[t.getAttribute('data-h')] = t.value; if (t.getAttribute('data-h') === 'annee' && window.Years) window.Years.rename(t.value); save(); }
   });
+  view.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (e.key !== 'Enter' || !t.matches || !t.matches('input.num[data-r]')) return;
+    e.preventDefault();
+    var k = t.getAttribute('data-k'), all = [].slice.call(view.querySelectorAll('input.num[data-r][data-k="' + k + '"]')), i = all.indexOf(t), nx = all[i + 1];
+    if (nx) { nx.focus(); nx.select(); nx.scrollIntoView({ block: 'center' }); } else t.blur();
+  });
+  view.addEventListener('focusin', function (e) { var t = e.target; if (t.matches && t.matches('input.num[data-r]')) { t._dirty = false; setTimeout(function () { if (!t._dirty) t.select(); }, 0); } });
   view.addEventListener('change', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-r')) onChange(e.target); });
   view.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -269,7 +280,11 @@
     }
     var a = b.getAttribute('data-a'); if (!a) return;
     var fid = S.fid;
-    if (a === 'docx') exportDocx();
+    if (a === 'qlock') {
+      if (!S.qEdit && !confirm(F[fid].lang === 'en' ? 'The annual totals come from the official templates. Edit them anyway?' : 'Les totaux annuels viennent des maquettes officielles. Voulez-vous vraiment les modifier ?')) return;
+      S.qEdit = !S.qEdit; var y = window.scrollY; renderForm(fid); window.scrollTo(0, y);
+    }
+    else if (a === 'docx') exportDocx();
     else if (a === 'docxall') exportAll();
     else if (a === 'exportjson') { download(new Blob([JSON.stringify(D)], { type: 'application/json' }), 'Taux_couverture_donnees.json'); toast('Données sauvegardées'); }
     else if (a === 'importjson') $('#fileTc').click();

@@ -180,3 +180,7 @@ table.mini tr.tot td{background:#eef2f0;font-weight:700}
 .yearcard .yl{flex:1 1 150px;font-size:12px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;gap:4px}
 .yearcard select{font-size:16px;font-weight:700;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--dark)}
 .yrmore{flex:1 1 100%;font-size:13px;color:var(--mut)}.yrmore summary{cursor:pointer;padding:4px 0}.yrmore .btns{margin-top:6px}
+
+.ro.lockq{background:#f6faf8;color:var(--mut)}.ro.lockq.ed{background:#fff8e6;color:var(--ink)}
+.qbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;font-size:13px;font-weight:700;color:var(--mut)}
+.tcq2 b{color:var(--ink)}
