@@ -63,3 +63,7 @@ js/app.js             interface
 vendor/docx.iife.js   bibliothèque docx (génération Word, incluse)
 tests/core.test.js    tests : node --test tests/core.test.js
 ```
+
+## Taux de couverture et Android
+- Page d'accueil : « Rendement interne » et « Taux de couverture » (sous-systèmes francophone / anglophone, préscolaire et primaire).
+- Application Android : onglet Actions GitHub > « Construire l'application Android » > Run workflow ; l'APK est publié dans Releases (android-latest).

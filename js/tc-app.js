@@ -25,6 +25,7 @@
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 2600);
   }
   function download(blob, name) {
+    if (window.AndroidSave && window.AndroidSave(blob, name)) return;
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2500);

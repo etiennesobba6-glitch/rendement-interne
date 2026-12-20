@@ -1,0 +1,6 @@
+{
+  "appId": "cm.iaeb.rendementinterne",
+  "appName": "IAEB Rapports",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

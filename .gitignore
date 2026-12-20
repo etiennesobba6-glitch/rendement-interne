@@ -2,4 +2,7 @@ node_modules/
 *.docx
 *.pdf
 donnees-*.json
+android-app/node_modules/
+android-app/www/
+android-app/android/
 dist/

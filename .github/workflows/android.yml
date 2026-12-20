@@ -1,0 +1,47 @@
+name: Construire l'application Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['js/**', 'css/**', 'index.html', 'vendor/**', 'android-app/**', '.github/workflows/android.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Preparer le projet Android
+        working-directory: android-app
+        run: |
+          npm install
+          mkdir -p www
+          cp -r ../index.html ../manifest.json ../icon.svg ../css ../js ../vendor www/
+          rm -f www/sw.js
+          npx cap add android
+          npx cap sync android
+      - name: Compiler l'APK
+        working-directory: android-app/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Renommer
+        run: cp android-app/android/app/build/outputs/apk/debug/app-debug.apk Rendement-interne.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rendement-interne-Android
+          path: Rendement-interne.apk
+      - name: Publier une version (Release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Application Android (dernière version)
+          files: Rendement-interne.apk
