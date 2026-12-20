@@ -30,11 +30,30 @@ jobs:
           rm -f www/sw.js
           npx cap add android
           npx cap sync android
-      - name: Compiler l'APK
+      - name: Compiler l'APK (release)
         working-directory: android-app/android
-        run: ./gradlew assembleDebug --no-daemon
-      - name: Renommer
-        run: cp android-app/android/app/build/outputs/apk/debug/app-debug.apk Rendement-interne.apk
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Signer l'APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          OUT=android-app/android/app/build/outputs/apk/release
+          UNSIGNED=$(ls $OUT/*.apk | head -1)
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/key.jks"
+            $BT/zipalign -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+            $BT/apksigner sign --ks "$RUNNER_TEMP/key.jks" --ks-key-alias iaeb \
+              --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+              --out Rendement-interne.apk "$RUNNER_TEMP/aligned.apk"
+            $BT/apksigner verify --print-certs Rendement-interne.apk | head -3
+          else
+            echo "::warning::Aucune clé de signature : APK signé avec la clé de test."
+            (cd android-app/android && ./gradlew assembleDebug --no-daemon)
+            cp android-app/android/app/build/outputs/apk/debug/app-debug.apk Rendement-interne.apk
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: Rendement-interne-Android
