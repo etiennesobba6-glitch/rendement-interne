@@ -35,6 +35,7 @@
       alignment: o.align || D.AlignmentType.LEFT,
       spacing: { before: o.before || 0, after: o.after || 0 },
       keepNext: o.keepNext, pageBreakBefore: o.pageBreakBefore,
+      run: { font: FONT, size: Math.round((o.size || 9) * 2) },   // marque de paragraphe : cellules vides à la même hauteur que les cellules remplies
       children: Array.isArray(t) ? t : [run(t, o)]
     });
   }
@@ -169,9 +170,8 @@
 
   // ---------- document ----------
   var CUR = null;
-  function build(data, formId, H) {
-    CUR = data;
-    var form = TC.CFG[formId], lang = form.lang, W = WORDS[lang], kids = [];
+  function addForm(kids, formId, H) {
+    var form = TC.CFG[formId], lang = form.lang, W = WORDS[lang], used = 0, first = kids.length;
 
     function newPart(kind) {
       kids.push(para('', { size: 1, pageBreakBefore: kids.length > 0 }));
@@ -179,7 +179,6 @@
       kids.push(para(form.kinds[kind].title, { align: D.AlignmentType.CENTER, bold: true, size: 13, before: 140, after: 100 }));
       used = HEAD_H + TITLE_H;
     }
-    var used = 0;
     // pagination déterministe : on estime la hauteur de chaque tableau et on saute la page s'il ne tient plus
     function place(h, nodes) {
       if (used + h > PAGE_H) { kids.push(para('', { size: 1, pageBreakBefore: true })); used = 0; }
@@ -207,10 +206,12 @@
     ];
     if (H.signataire) sig.push(para(H.signataire, { align: D.AlignmentType.RIGHT, bold: true, size: 10 }));
     place(1500, sig);
+  }
 
+  function makeDoc(kids, title) {
     return new D.Document({
       creator: 'Rendement interne',
-      title: form.kinds.prog.title,
+      title: title,
       styles: { default: { document: { run: { font: FONT, size: 18 } } } },
       sections: [{
         properties: { page: { size: { width: 11906, height: 16838, orientation: D.PageOrientation.LANDSCAPE }, margin: { top: 600, bottom: 600, left: 700, right: 700, header: 300, footer: 300 } } },
@@ -218,6 +219,18 @@
       }]
     });
   }
+  // une fiche
+  function build(data, formId, H) {
+    CUR = data; var kids = [];
+    addForm(kids, formId, H);
+    return makeDoc(kids, TC.CFG[formId].kinds.prog.title);
+  }
+  // toutes les fiches dans un seul fichier, dans l'ordre de `ids` (français puis anglais) ; hFor(lang) donne l'en-tête
+  function buildAll(data, ids, hFor) {
+    CUR = data; var kids = [];
+    ids.forEach(function (id) { addForm(kids, id, hFor(TC.CFG[id].lang)); });
+    return makeDoc(kids, 'Taux de couverture');
+  }
 
-  return { build: build, DEF_TITLE: DEF_TITLE };
+  return { build: build, buildAll: buildAll, DEF_TITLE: DEF_TITLE };
 });

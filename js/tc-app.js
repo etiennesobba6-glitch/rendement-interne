@@ -246,6 +246,7 @@
   function exportAll() {
     if (!window.docx) { toast('Bibliothèque Word indisponible'); return; }
     try {
+      if (!window.TCDocx.buildAll) { toast('Mise à jour incomplète : actualisez la page (ou réinstallez l’application)'); return; }
       var doc = window.TCDocx.buildAll(D, TC.FORM_IDS, function (lang) { return effHeader(lang); });
       window.docx.Packer.toBlob(doc).then(function (b) {
         download(b, 'Taux_couverture_toutes_fiches_' + String(effHeader('fr').annee || '').replace(/[^\w]+/g, '-') + '.docx'); toast('Fichier généré');

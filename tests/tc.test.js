@@ -81,3 +81,9 @@ test('normalisation : valeurs négatives ou inconnues ignorées', () => {
   assert.deepStrictEqual(D.forms['fr-pri'].prog.sil.r0.f, [null, 5, null]);
   assert.strictEqual(D.forms['fr-pri'].prog.sil.zz, undefined);
 });
+
+test('trimestre : 1 par défaut, conservé à l’import, valeurs invalides ignorées', () => {
+  assert.strictEqual(TC.emptyData().trim, 1);
+  assert.strictEqual(TC.normalize({ trim: 2 }).trim, 2);
+  assert.strictEqual(TC.normalize({ trim: 7 }).trim, 1);
+});

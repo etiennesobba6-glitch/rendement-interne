@@ -24,7 +24,7 @@
 
   // ---------- données ----------
   function emptyData() {
-    return { version: 1, header: { annee: '', lieu: '', date: '', signataire: '', titre: '' }, forms: {} };
+    return { version: 1, trim: 1, header: { annee: '', lieu: '', date: '', signataire: '', titre: '' }, forms: {} };
   }
   function cleanNum(v) {
     if (v === '/' ) return '/';
@@ -33,6 +33,7 @@
   function normalize(src) {
     var d = emptyData();
     if (!src || typeof src !== 'object') return d;
+    if (src.trim === 1 || src.trim === 2 || src.trim === 3) d.trim = src.trim;
     if (src.header) ['annee', 'lieu', 'date', 'signataire', 'titre'].forEach(function (k) { if (typeof src.header[k] === 'string') d.header[k] = src.header[k]; });
     if (src.forms) FORM_IDS.forEach(function (fid) {
       var sf = src.forms[fid]; if (!sf) return;
