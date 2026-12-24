@@ -159,9 +159,10 @@
     var seg = segHtml('adm', SUBIN.map(function (s) { return { id: s.id, label: s.label, on: s.id === sub, st: admStatus(k, s.id) }; }));
     var cards = CL.map(function (c) {
       var a = D.adm[k][sub][c.id], e = D.eff[sub][c.id];
-      var hint = (e.pg == null || e.pf == null) ? '<small style="color:var(--warn)">présents non saisis</small>' : '<small>Présents : G ' + e.pg + ' · F ' + e.pf + '</small>';
+      var hint = (e.pg == null || e.pf == null) ? '<small style="color:var(--warn)">présents non saisis</small>' : '';
+      var pr = function (n) { return n == null ? '<small class="np">non saisis</small>' : '<small>' + RI.fmtN(n) + ' présent' + (n > 1 ? 's' : '') + '</small>'; };
       return '<div class="card cls"><div class="hd"><b>' + c.label + '</b>' + hint + '</div>' +
-        '<div class="hdr3"><span></span><span>Garçons</span><span>Filles</span><span>Total</span></div>' +
+        '<div class="hdr3"><span></span><span>Garçons' + pr(e.pg) + '</span><span>Filles' + pr(e.pf) + '</span><span>Total' + pr(e.pg == null || e.pf == null ? null : e.pg + e.pf) + '</span></div>' +
         '<div class="grid3"><span class="lab">Admis</span>' + inp('adm', sub, c.id, 'g', a.g, k) + inp('adm', sub, c.id, 'f', a.f, k) + '<div class="tot" data-calc="admT:' + sub + ':' + c.id + ':' + k + '"></div></div>' +
         '<div class="grid3"><span class="lab">% réussite</span><div class="pc" data-calc="pct:' + sub + ':' + c.id + ':' + k + ':0"></div><div class="pc" data-calc="pct:' + sub + ':' + c.id + ':' + k + ':1"></div><div class="pc" data-calc="pct:' + sub + ':' + c.id + ':' + k + ':2"></div></div></div>';
     }).join('');

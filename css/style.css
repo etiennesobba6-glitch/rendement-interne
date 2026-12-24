@@ -184,3 +184,5 @@ table.mini tr.tot td{background:#eef2f0;font-weight:700}
 .ro.lockq{background:#f6faf8;color:var(--mut)}.ro.lockq.ed{background:#fff8e6;color:var(--ink)}
 .qbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;font-size:13px;font-weight:700;color:var(--mut)}
 .tcq2 b{color:var(--ink)}
+
+.hdr3 small{display:block;margin-top:2px;text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;color:var(--ink)}.hdr3 small.np{color:var(--warn);font-weight:600}
