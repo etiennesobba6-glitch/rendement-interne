@@ -17,18 +17,21 @@ test('maquette fr-pri SIL (programmes) : totaux et taux recalculés', () => {
   assert.ok(close(tot.pct[0], 126 / 494 * 100));
 });
 
-test('heures : la ligne AIER est mesurée sur 210 h aux trimestres 1 et 2, 390 h au trimestre 3', () => {
+test('heures : la ligne Intégration/Évaluation/Remédiation suit la même règle que les autres (390 h à tous les trimestres)', () => {
   const D = TC.emptyData();
   const rows = TC.sectionFor('fr-pri', 'heu', 'sil').rows;
-  const aier = rows.filter(r => r.qt)[0];
+  const aier = rows.filter(r => /Intégration/i.test(r.label))[0];
+  assert.ok(aier && aier.qt === undefined);
   TC.setCell(D, 'fr-pri', 'heu', 'sil', aier.id, 0, 90);
   TC.setCell(D, 'fr-pri', 'heu', 'sil', aier.id, 2, 385);
-  const o = TC.compute(D, 'fr-pri', 'heu', 'sil').filter(x => x.id === aier.id)[0];
-  assert.ok(close(o.pct[0], 42.857));
-  assert.ok(close(o.pct[2], 98.718));
-  const tot = TC.compute(D, 'fr-pri', 'heu', 'sil').slice(-1)[0];
-  assert.strictEqual(tot.qT[0], 900);
-  assert.strictEqual(tot.qT[2], 1080);
+  const out = TC.compute(D, 'fr-pri', 'heu', 'sil');
+  const o = out.filter(x => x.id === aier.id)[0];
+  assert.strictEqual(o.q2, null);
+  assert.deepStrictEqual(o.qT, [390, 390, 390]);
+  assert.ok(close(o.pct[0], 90 / 390 * 100));
+  assert.ok(close(o.pct[2], 385 / 390 * 100));
+  const tot = out.slice(-1)[0];
+  assert.deepStrictEqual(tot.qT, [1080, 1080, 1080]);
 });
 
 test('sous-totaux : « Total English/Literature » (Class 1) et rubriques hors total', () => {
