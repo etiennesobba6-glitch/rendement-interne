@@ -186,3 +186,12 @@ table.mini tr.tot td{background:#eef2f0;font-weight:700}
 .tcq2 b{color:var(--ink)}
 
 .hdr3 small{display:block;margin-top:2px;text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;color:var(--ink)}.hdr3 small.np{color:var(--warn);font-weight:600}
+
+/* rapport : remplissages clairs, texte noir, tableaux en Arial Narrow */
+.rp-page,.rp-page *{color:#000!important}
+.rp-banner{background:#d6ebe2}
+.rp-t{font-family:"Arial Narrow","Liberation Sans Narrow",Arial,sans-serif}
+.rp-t thead th{background:#cbe5da}.rp-t thead tr:nth-child(3) th{background:#e2f1ea}
+.rp-t .tt{background:#e6f2ed}.rp-t.derived .tt{background:#eef6f3}.rp-t.iaeb .tt{background:#d3e8df}
+.rp-t tr.tot td{background:#ededed}.rp-t .nil{color:#000}
+.trbox{background:#e6f2ed}

@@ -9,6 +9,11 @@
   var GREEN = '007A5E', DARK = '0A4D3C', RED = 'CE1126', YELLOW = 'FCD116';
   var TINT = 'E8F3EF', GRAY = '5B6B66', LINE = 'A6B8B1';
   var FONT = 'Calibri';
+  var TFONT = 'Arial Narrow';          // police des tableaux statistiques
+  var TSIZE = 12;                      // taille (pt) du texte des tableaux statistiques
+  var BLACK = '000000';                // tout le texte du rapport est en noir
+  // remplissages clairs
+  var F_BANNER = 'D6EBE2', F_TTL_IN = 'E6F2ED', F_TTL_DER = 'EEF6F3', F_TTL_IAEB = 'D3E8DF', F_HEAD = 'CBE5DA', F_SUB = 'E2F1EA', F_TOT = 'EDEDED', F_T = 'F6F9F8';
 
   var NB = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
   var NO_BORDERS = { top: NB, bottom: NB, left: NB, right: NB };
@@ -18,7 +23,7 @@
   function run(text, o) {
     o = o || {};
     return new D.TextRun({
-      text: text, bold: o.bold, italics: o.italics, color: o.color, font: FONT,
+      text: text, bold: o.bold, italics: o.italics, color: BLACK, font: o.font || FONT,
       size: Math.round((o.size || 9) * 2), characterSpacing: o.cs, allCaps: o.caps
     });
   }
@@ -40,7 +45,7 @@
 
   function mkCell(text, o) {
     o = o || {};
-    var kids = o.children || [para(text, { align: o.align || D.AlignmentType.CENTER, size: o.size || 7.5, bold: o.bold, color: o.color, italics: o.italics })];
+    var kids = o.children || [para(text, { align: o.align || D.AlignmentType.CENTER, size: o.size || 7.5, bold: o.bold, italics: o.italics, font: o.font })];
     return new D.TableCell({
       columnSpan: o.span, rowSpan: o.rowSpan,
       width: { size: o.width || 100, type: D.WidthType.DXA },
@@ -98,7 +103,7 @@
   }
 
   function coverChildren(c) {
-    var W = 14838, kids = [];
+    var W = 15398, kids = [];
     kids.push(tricolor(W, 150));
     kids.push(gap(200));
 
@@ -110,11 +115,11 @@
         logoKids = [new D.Paragraph({ alignment: D.AlignmentType.CENTER, children: [new D.ImageRun({ type: 'png', data: bytes, transformation: { width: Math.round(sz.w * sc), height: Math.round(sz.h * sc) } })] })];
       } catch (e) { /* logo ignoré s'il est illisible */ }
     }
-    kids.push(mkTable([5400, 4038, 5400], [new D.TableRow({
+    kids.push(mkTable([5600, 4198, 5600], [new D.TableRow({
       children: [
-        mkCell('', { width: 5400, borders: NO_BORDERS, valign: D.VerticalAlign.TOP, children: headerSide(c.lines, 'fr') }),
-        mkCell('', { width: 4038, borders: NO_BORDERS, valign: D.VerticalAlign.CENTER, children: logoKids }),
-        mkCell('', { width: 5400, borders: NO_BORDERS, valign: D.VerticalAlign.TOP, children: headerSide(c.lines, 'en') })
+        mkCell('', { width: 5600, borders: NO_BORDERS, valign: D.VerticalAlign.TOP, children: headerSide(c.lines, 'fr') }),
+        mkCell('', { width: 4198, borders: NO_BORDERS, valign: D.VerticalAlign.CENTER, children: logoKids }),
+        mkCell('', { width: 5600, borders: NO_BORDERS, valign: D.VerticalAlign.TOP, children: headerSide(c.lines, 'en') })
       ]
     })], { noBorders: true }));
 
@@ -123,7 +128,7 @@
     var G12 = function (side) { return { style: D.BorderStyle.SINGLE, size: 12, color: GREEN }; };
     var box = mkTable([4600], [new D.TableRow({
       children: [mkCell('', {
-        width: 4600, fill: TINT,
+        width: 4600, fill: F_TTL_IN,
         borders: { top: G12(), bottom: G12(), left: G12(), right: G12() },
         margins: { top: 140, bottom: 140, left: 100, right: 100 },
         children: [
@@ -149,11 +154,11 @@
     ];
     var divider = { top: NB, bottom: NB, right: NB, left: { style: D.BorderStyle.SINGLE, size: 8, color: LINE } };
     kids.push(gap(260));
-    kids.push(mkTable([8300, 6538], [new D.TableRow({
+    kids.push(mkTable([8600, 6798], [new D.TableRow({
       height: { value: 4700, rule: D.HeightRule.EXACT }, cantSplit: true,
       children: [
-        mkCell('', { width: 8300, borders: NO_BORDERS, valign: D.VerticalAlign.CENTER, margins: { top: 0, bottom: 0, left: 200, right: 300 }, children: left }),
-        mkCell('', { width: 6538, borders: divider, valign: D.VerticalAlign.CENTER, margins: { top: 0, bottom: 0, left: 300, right: 200 }, children: right })
+        mkCell('', { width: 8600, borders: NO_BORDERS, valign: D.VerticalAlign.CENTER, margins: { top: 0, bottom: 0, left: 200, right: 300 }, children: left }),
+        mkCell('', { width: 6798, borders: divider, valign: D.VerticalAlign.CENTER, margins: { top: 0, bottom: 0, left: 300, right: 200 }, children: right })
       ]
     })], { noBorders: true }));
 
@@ -167,23 +172,23 @@
   }
 
   // ---------- tableaux ----------
-  var PAGE_W = 15238;                 // largeur utile (A4 paysage, marges 800)
-  var WN = 1110, W0 = PAGE_W - 12 * WN;   // chaque tableau occupe toute la largeur
+  var PAGE_W = 15398;                 // largeur utile (A4 paysage, marges étroites 0,5")
+  var WN = 1100, W0 = PAGE_W - 12 * WN;   // chaque tableau occupe toute la largeur
   var WIDTHS = [W0].concat(new Array(12).fill(WN));
 
   function banner(text, width) {
     return mkTable([width], [new D.TableRow({
       cantSplit: true,
-      children: [mkCell('', { width: width, fill: DARK, borders: NO_BORDERS, margins: { top: 70, bottom: 70, left: 120, right: 80 }, children: [para(text, { size: 11, bold: true, color: 'FFFFFF', keepNext: true })] })]
+      children: [mkCell('', { width: width, fill: F_BANNER, borders: NO_BORDERS, margins: { top: 70, bottom: 70, left: 120, right: 80 }, children: [para(text, { size: 13, bold: true, keepNext: true })] })]
     })], { noBorders: true });
   }
 
   function dataTable(t) {
-    var titleFill = t.kind === 'iaeb' ? DARK : (t.kind === 'derived' ? 'D5E9E2' : TINT);
-    var titleColor = t.kind === 'iaeb' ? 'FFFFFF' : DARK;
+    var titleFill = t.kind === 'iaeb' ? F_TTL_IAEB : (t.kind === 'derived' ? F_TTL_DER : F_TTL_IN);
+    var T = { font: TFONT, size: TSIZE, margins: { top: 0, bottom: 0, left: 50, right: 50 } };
     var rows = [];
-    rows.push(new D.TableRow({ cantSplit: true, children: [mkCell(t.title, { width: sum(WIDTHS), span: 13, fill: titleFill, color: titleColor, bold: true, size: 8.5, align: D.AlignmentType.LEFT })] }));
-    var hc = { fill: GREEN, color: 'FFFFFF', bold: true, size: 7.5 };
+    rows.push(new D.TableRow({ cantSplit: true, children: [mkCell(t.title, Object.assign({ width: sum(WIDTHS), span: 13, fill: titleFill, bold: true, align: D.AlignmentType.LEFT }, T))] }));
+    var hc = Object.assign({ fill: F_HEAD, bold: true }, T);
     rows.push(new D.TableRow({ cantSplit: true, children: [
       mkCell('Cours', Object.assign({ width: W0, rowSpan: 2 }, hc)),
       mkCell('Effectifs', Object.assign({ width: WN * 3, span: 3 }, hc)),
@@ -192,19 +197,18 @@
       mkCell('% de réussite', Object.assign({ width: WN * 3, span: 3 }, hc))
     ] }));
     var sub = [];
-    for (var i = 0; i < 4; i++) ['G', 'F', 'T'].forEach(function (x) { sub.push(mkCell(x, { width: WN, fill: '3A9C82', color: 'FFFFFF', bold: true, size: 7.5 })); });
+    for (var i = 0; i < 4; i++) ['G', 'F', 'T'].forEach(function (x) { sub.push(mkCell(x, Object.assign({ width: WN, fill: F_SUB, bold: true }, T))); });
     rows.push(new D.TableRow({ cantSplit: true, children: sub }));
     t.rows.forEach(function (r) {
       rows.push(new D.TableRow({
         cantSplit: true,
         children: r.cells.map(function (v, i) {
-          var isPct = i >= 10, isT = i === 3 || i === 6 || i === 9 || i === 12;
-          return mkCell(v, {
-            width: i === 0 ? W0 : WN, bold: r.total || i === 0 || isT, size: 7.5,
-            fill: r.total ? 'EEF2F0' : (isT ? 'F7FAF9' : undefined),
-            color: isPct && v === '–' ? '999999' : undefined,
-            margins: { top: 12, bottom: 12, left: 50, right: 50 }
-          });
+          var isT = i === 3 || i === 6 || i === 9 || i === 12;
+          return mkCell(v, Object.assign({
+            width: i === 0 ? W0 : WN, bold: r.total || i === 0 || isT,
+            fill: r.total ? F_TOT : (isT ? F_T : undefined),
+            align: i === 0 ? D.AlignmentType.LEFT : D.AlignmentType.CENTER,
+          }, T));
         })
       }));
     });
@@ -212,8 +216,8 @@
   }
 
   function obsBlock(lines) {
-    var kids = [para('Observations :', { size: 9.5, bold: true, color: DARK, after: 40 })];
-    if (!lines.length) kids.push(para('…', { size: 9.5, color: GRAY }));
+    var kids = [para('Observations :', { size: 9.5, bold: true, after: 40 })];
+    if (!lines.length) kids.push(para('…', { size: 9.5 }));
     lines.forEach(function (l) { kids.push(para(l, { size: 9.5, align: D.AlignmentType.JUSTIFIED, after: 40 })); });
     return mkTable([PAGE_W], [new D.TableRow({
       children: [mkCell('', {
@@ -224,22 +228,51 @@
     })], { noBorders: true });
   }
 
-  function competencePages(c) {
-    var out = [];
-    c.pages.forEach(function (pg, i) {
-      out.push(tiny({ pageBreakBefore: true }));
-      out.push(banner(c.title + (i === 1 ? '  (suite)' : ''), PAGE_W));
-      out.push(gap(140));
-      pg.tables.forEach(function (t) { out.push(dataTable(t)); out.push(gap(120)); });
-      if (pg.obs) out.push(obsBlock(pg.obs));
+  // Mise en page continue : le titre de chaque compétence n'apparaît qu'une fois, les tableaux se suivent
+  // (une ligne vide entre deux tableaux, une ligne vide avant le titre suivant) et un tableau n'est jamais coupé.
+  // La pagination est déterministe : on estime la hauteur de chaque bloc et on saute la page s'il ne tient plus.
+  var ROW_H = 285;                    // hauteur d'une ligne de tableau (Arial Narrow 12 pt), en twips
+  var LINE_H = 280;                   // une ligne vide (12 pt)
+  var PAGE_H = 10466 - 250;           // hauteur utile (marges 0,5") moins une réserve de sécurité
+  var BANNER_H = 560;
+  function tableH(t) { return (t.rows.length + 3) * ROW_H; }
+  function obsH(lines) {
+    var n = 0; lines.forEach(function (l) { n += Math.max(1, Math.ceil(l.length / 175)); });
+    return 400 + (n + 1) * 250;
+  }
+  function Flow() {
+    var kids = [], used = 0;
+    return {
+      kids: kids,
+      place: function (h, nodes) {
+        if (used > 0 && used + h > PAGE_H) { kids.push(tiny({ pageBreakBefore: true })); used = 20; }
+        else if (!kids.length) { kids.push(tiny({ pageBreakBefore: true })); used = 20; }
+        nodes.forEach(function (n) { kids.push(n); });
+        used += h;
+      },
+      gap: function () { kids.push(gap(LINE_H)); used += LINE_H; },
+      newPage: function () { kids.push(tiny({ pageBreakBefore: true })); used = 20; }
+    };
+  }
+
+  function competenceFlow(F, c, first) {
+    var tabs = [], obsLines = null;
+    c.pages.forEach(function (pg) { pg.tables.forEach(function (t) { tabs.push(t); }); if (pg.obs) obsLines = pg.obs; });
+    // le titre reste toujours avec le premier tableau
+    F.place(BANNER_H + LINE_H / 2 + tableH(tabs[0]), [banner(c.title, PAGE_W), gap(140), dataTable(tabs[0])]);
+    F.gap();
+    tabs.slice(1).forEach(function (t) {
+      F.place(tableH(t), [dataTable(t)]);
+      F.gap();
     });
-    return out;
+    if (obsLines) { F.place(obsH(obsLines), [obsBlock(obsLines)]); F.gap(); }
   }
 
   // ---------- synthèse ----------
   function synthTable(rows) {
-    var LW = 3400, NW = 986, widths = [LW].concat(new Array(12).fill(NW));
-    var hc = { fill: GREEN, color: 'FFFFFF', bold: true, size: 7.5 };
+    var NW = 900, LW = PAGE_W - 12 * NW, widths = [LW].concat(new Array(12).fill(NW));
+    var T = { font: TFONT, size: TSIZE, margins: { top: 25, bottom: 25, left: 50, right: 50 } };
+    var hc = Object.assign({ fill: F_HEAD, bold: true }, T);
     var trs = [];
     trs.push(new D.TableRow({ cantSplit: true, tableHeader: true, children: [
       mkCell('Compétences', Object.assign({ width: LW, rowSpan: 2 }, hc)),
@@ -249,12 +282,12 @@
       mkCell('% de réussite', Object.assign({ width: NW * 3, span: 3 }, hc))
     ] }));
     var sub = [];
-    for (var i = 0; i < 4; i++) ['G', 'F', 'T'].forEach(function (x) { sub.push(mkCell(x, { width: NW, fill: '3A9C82', color: 'FFFFFF', bold: true, size: 7.5 })); });
+    for (var i = 0; i < 4; i++) ['G', 'F', 'T'].forEach(function (x) { sub.push(mkCell(x, Object.assign({ width: NW, fill: F_SUB, bold: true }, T))); });
     trs.push(new D.TableRow({ cantSplit: true, tableHeader: true, children: sub }));
     rows.forEach(function (r) {
       trs.push(new D.TableRow({ cantSplit: true, children: r.cells.map(function (v, i) {
         var isT = i === 3 || i === 6 || i === 9 || i === 12;
-        return mkCell(v, { width: i === 0 ? LW : NW, size: 7.5, align: i === 0 ? D.AlignmentType.LEFT : D.AlignmentType.CENTER, bold: i === 0 || isT, fill: isT ? 'F7FAF9' : undefined, color: v === '–' ? '999999' : undefined });
+        return mkCell(v, Object.assign({ width: i === 0 ? LW : NW, align: i === 0 ? D.AlignmentType.LEFT : D.AlignmentType.CENTER, bold: i === 0 || isT, fill: isT ? F_T : undefined }, T));
       }) }));
     });
     return mkTable(widths, trs);
@@ -262,29 +295,28 @@
 
   function bullets(list) {
     return list.map(function (t) {
-      return para([run('•  ', { size: 10, bold: true, color: GREEN }), run(t, { size: 10 })], { indent: { left: 360, hanging: 260 }, after: 60, align: D.AlignmentType.LEFT });
+      return para([run('•  ', { size: 10, bold: true }), run(t, { size: 10 })], { indent: { left: 360, hanging: 260 }, after: 60, align: D.AlignmentType.LEFT });
     });
   }
 
-  function synthesePages(s) {
-    var total = PAGE_W, out = [];
-    out.push(tiny({ pageBreakBefore: true }));
-    out.push(banner('SYNTHÈSE GÉNÉRALE', total));
-    out.push(gap(140));
-    out.push(synthTable(s.rows));
-    out.push(tiny({ pageBreakBefore: true }));   // l'analyse commence sur sa propre page
-    out.push(banner('SYNTHÈSE GÉNÉRALE : ANALYSE', total));
-    out.push(gap(160));
-    if (s.intro) out.push(para(s.intro, { size: 10, align: D.AlignmentType.JUSTIFIED, after: 140 }));
-    out.push(para('1. Points forts à capitaliser :', { size: 10.5, bold: true, color: DARK, after: 60, keepNext: true }));
-    out.push.apply(out, bullets(s.forts));
-    out.push(para('2. Défis majeurs et préoccupations :', { size: 10.5, bold: true, color: DARK, before: 120, after: 60, keepNext: true }));
-    out.push.apply(out, bullets(s.defis));
-    if (s.conclusion) out.push(para(s.conclusion, { size: 10, align: D.AlignmentType.JUSTIFIED, before: 140, after: 200 }));
-    out.push(para('Fait à ' + (s.lieu || '…') + ', le ' + (s.date || '_______________'), { size: 10, align: D.AlignmentType.RIGHT, before: 120, keepNext: true }));
-    out.push(para('L’IAEB,', { size: 10.5, bold: true, italics: true, align: D.AlignmentType.RIGHT, before: 60, after: 700, keepNext: true }));
-    if (s.signataire) out.push(para(s.signataire, { size: 10.5, bold: true, align: D.AlignmentType.RIGHT }));
-    return out;
+  function syntheseFlow(F, s) {
+    var k = F.kids;
+    F.newPage();                                  // la synthèse (tableau) commence sur sa propre page
+    k.push(banner('SYNTHÈSE GÉNÉRALE', PAGE_W));
+    k.push(gap(140));
+    k.push(synthTable(s.rows));
+    F.newPage();                                  // l'analyse commence sur sa propre page
+    k.push(banner('SYNTHÈSE GÉNÉRALE : ANALYSE', PAGE_W));
+    k.push(gap(160));
+    if (s.intro) k.push(para(s.intro, { size: 10, align: D.AlignmentType.JUSTIFIED, after: 140 }));
+    k.push(para('1. Points forts à capitaliser :', { size: 10.5, bold: true, after: 60, keepNext: true }));
+    k.push.apply(k, bullets(s.forts));
+    k.push(para('2. Défis majeurs et préoccupations :', { size: 10.5, bold: true, before: 120, after: 60, keepNext: true }));
+    k.push.apply(k, bullets(s.defis));
+    if (s.conclusion) k.push(para(s.conclusion, { size: 10, align: D.AlignmentType.JUSTIFIED, before: 140, after: 200 }));
+    k.push(para('Fait à ' + (s.lieu || '…') + ', le ' + (s.date || '_______________'), { size: 10, align: D.AlignmentType.RIGHT, before: 120, keepNext: true }));
+    k.push(para('L’IAEB,', { size: 10.5, bold: true, italics: true, align: D.AlignmentType.RIGHT, before: 60, after: 700, keepNext: true }));
+    if (s.signataire) k.push(para(s.signataire, { size: 10.5, bold: true, align: D.AlignmentType.RIGHT }));
   }
 
   // ---------- document ----------
@@ -293,7 +325,7 @@
       properties: {
         page: {
           size: { width: 11906, height: 16838, orientation: D.PageOrientation.LANDSCAPE },
-          margin: { top: 700, bottom: 700, left: 1000, right: 1000, header: 300, footer: 300 },
+          margin: { top: 720, bottom: 720, left: 720, right: 720, header: 300, footer: 300 },
           borders: {
             pageBorders: { display: D.PageBorderDisplay.ALL_PAGES, offsetFrom: D.PageBorderOffsetFrom.PAGE, zOrder: D.PageBorderZOrder.FRONT },
             pageBorderTop: { style: D.BorderStyle.DOUBLE, size: 8, color: GREEN, space: 20 },
@@ -306,20 +338,21 @@
       children: coverChildren(rep.cover)
     };
 
-    var body = [];
-    rep.competences.forEach(function (c) { body.push.apply(body, competencePages(c)); });
-    body.push.apply(body, synthesePages(rep.synthese));
+    var F = Flow();
+    rep.competences.forEach(function (c, i) { competenceFlow(F, c, i === 0); });
+    syntheseFlow(F, rep.synthese);
+    var body = F.kids;
 
     var tables = {
-      properties: { page: { size: { width: 11906, height: 16838, orientation: D.PageOrientation.LANDSCAPE }, margin: { top: 800, bottom: 800, left: 800, right: 800, header: 300, footer: 350 } } },
+      properties: { page: { size: { width: 11906, height: 16838, orientation: D.PageOrientation.LANDSCAPE }, margin: { top: 720, bottom: 720, left: 720, right: 720, header: 300, footer: 300 } } },
       footers: {
         default: new D.Footer({
           children: [new D.Paragraph({
             alignment: D.AlignmentType.CENTER,
-            children: [run(rep.footer + '  —  Page ', { size: 8, color: GRAY }),
-              new D.TextRun({ children: [D.PageNumber.CURRENT], size: 16, color: GRAY, font: FONT }),
-              run(' / ', { size: 8, color: GRAY }),
-              new D.TextRun({ children: [D.PageNumber.TOTAL_PAGES], size: 16, color: GRAY, font: FONT })]
+            children: [run(rep.footer + '  —  Page ', { size: 8 }),
+              new D.TextRun({ children: [D.PageNumber.CURRENT], size: 16, color: BLACK, font: FONT }),
+              run(' / ', { size: 8 }),
+              new D.TextRun({ children: [D.PageNumber.TOTAL_PAGES], size: 16, color: BLACK, font: FONT })]
           })]
         })
       },

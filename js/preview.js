@@ -62,7 +62,7 @@
     var out = [cover(rep.cover)];
     rep.competences.forEach(function (c) {
       c.pages.forEach(function (pg, i) {
-        out.push('<section class="rp-page"><div class="rp-banner">' + esc(c.title) + (i ? ' (suite)' : '') + '</div>' +
+        out.push('<section class="rp-page">' + (i ? '' : '<div class="rp-banner">' + esc(c.title) + '</div>') +
           pg.tables.map(table).join('') + (pg.obs ? obs(pg.obs) : '') + '<div class="rp-foot">' + esc(rep.footer) + '</div></section>');
       });
     });
