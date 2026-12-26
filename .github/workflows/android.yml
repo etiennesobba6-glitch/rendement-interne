@@ -29,6 +29,13 @@ jobs:
           cp -r ../index.html ../manifest.json ../icon.svg ../css ../js ../vendor www/
           rm -f www/sw.js
           npx cap add android
+          # Plugin natif : enregistrement dans Téléchargements sans permission de stockage
+          D=android/app/src/main/java/cm/iaeb/rendementinterne
+          mkdir -p $D
+          cp native/SaveDownloadPlugin.java native/MainActivity.java $D/
+          # Android 9 et moins seulement : permission d'écriture limitée à ces versions
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q WRITE_EXTERNAL_STORAGE $M || sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <application#' $M
           npx cap sync android
       - name: Compiler l'APK (release)
         working-directory: android-app/android
