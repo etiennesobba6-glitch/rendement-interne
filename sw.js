@@ -1,4 +1,4 @@
-const CACHE = 'ri-v13';
+const CACHE = 'ri-v14';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/core.js', 'js/observations.js', 'js/report.js', 'js/export-docx.js', 'js/preview.js', 'js/app.js', 'js/tc-config.js', 'js/tc-core.js', 'js/tc-docx.js', 'js/tc-app.js', 'js/nav.js', 'js/years.js', 'js/android.js', 'vendor/docx.iife.js', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
