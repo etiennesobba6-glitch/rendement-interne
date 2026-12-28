@@ -60,7 +60,11 @@ test('normalize / nextPeriod : en-tête conservé, chiffres vidés', () => {
   const n = RI.nextPeriod(d);
   assert.strictEqual(n.header.trimestre, 2);
   assert.strictEqual(n.header.annee, '2026/2027');
-  assert.strictEqual(n.eff.fra.SIL.eg, null);
+  assert.strictEqual(n.eff.fra.SIL.eg, 9480);   // inscrits reportés
+  assert.strictEqual(n.eff.fra.SIL.pg, d.eff.fra.SIL.pg); // présents reportés
+  assert.strictEqual(n.adm['1A'].fra.SIL.g, null);         // admis vidés
+  assert.strictEqual(n.obs['1A'].text, '');
+  n.eff.fra.SIL.eg = 1; assert.strictEqual(d.eff.fra.SIL.eg, 9480); // copie indépendante
   const r = RI.normalize(JSON.parse(JSON.stringify(d)));
   assert.strictEqual(r.eff.fra.SIL.eg, 9480);
   assert.strictEqual(RI.normalize({ eff: { fra: { SIL: { eg: '-4' } } } }).eff.fra.SIL.eg, null);

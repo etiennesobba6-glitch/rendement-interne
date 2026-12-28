@@ -138,10 +138,17 @@
     return d;
   }
 
-  // Nouveau trimestre : on garde l'en-tête, on vide les chiffres et les textes
+  // Nouveau trimestre : on garde l'en-tête et les effectifs (inscrits et présents, reportés
+  // automatiquement) ; on vide les admis et les textes
   function nextPeriod(d) {
     var n = emptyData();
     n.header = JSON.parse(JSON.stringify(d.header));
+    INPUT_SUBS.forEach(function (s) {
+      CLASSES.forEach(function (c) {
+        var e = d.eff[s.id][c.id];
+        n.eff[s.id][c.id] = { eg: e.eg, ef: e.ef, pg: e.pg, pf: e.pf };
+      });
+    });
     n.header.date = '';
     if (n.header.trimestre < 3) n.header.trimestre += 1;
     return n;

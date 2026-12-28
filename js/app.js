@@ -365,7 +365,7 @@
     else if (a === 'exportjson') { download(new Blob([JSON.stringify(D)], { type: 'application/json' }), fileBase() + '.json'); toast('Données sauvegardées'); }
     else if (a === 'importjson') $('#fileJson').click();
     else if (a === 'nextperiod') {
-      if (confirm('Repartir à zéro pour le trimestre suivant ? L’en-tête est conservé, les chiffres et les textes sont effacés.\n\nPensez à sauvegarder les données avant.')) { D = RI.nextPeriod(D); save(); S.admK = '1A'; render(false); toast('Nouveau trimestre prêt'); }
+      if (confirm('Passer au trimestre suivant ? L’en-tête et les effectifs (inscrits et présents) sont reportés ; les admis et les textes sont effacés (à ressaisir ou à modifier si les effectifs ont changé).\n\nPensez à sauvegarder les données avant.')) { D = RI.nextPeriod(D); save(); S.admK = '1A'; render(false); toast('Nouveau trimestre prêt'); }
     }
     else if (a === 'wipe') {
       if (confirm('Tout effacer (en-tête, chiffres et textes) ?')) { D = RI.emptyData(); save(); render(false); toast('Données effacées'); }
