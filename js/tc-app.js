@@ -104,6 +104,9 @@
     var bd = $('#tcBadge'); bd.hidden = !warns.length; bd.textContent = warns.length;
     $('#tc-tabbar').querySelector('[data-t=prog] span:last-child').textContent = F[fid].kinds.prog.tab;
     $('#tc-tabbar').querySelector('[data-t=heu] span:last-child').textContent = F[fid].kinds.heu.tab;
+    $('#tc-tabbar').querySelector('[data-t=info] span:last-child').textContent = tx('Infos', 'Info');
+    var cs = $('#tc-tabbar').querySelector('[data-t=chk] span:last-child'); cs.firstChild.textContent = tx('Contrôles', 'Checks');
+    $('#tc-tabbar').querySelector('[data-t=doc] span:last-child').textContent = 'Word';
     if (S.tab === 'prog' || S.tab === 'heu') v.innerHTML = rowsView(fid, S.tab);
     else if (S.tab === 'info') v.innerHTML = infoView(fid);
     else if (S.tab === 'chk') v.innerHTML = chkView(fid, warns);
@@ -114,6 +117,9 @@
       if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
     }
   }
+
+  // texte selon la langue de la fiche affichée (français par défaut)
+  function tx(fr, en) { return S.fid && F[S.fid] && F[S.fid].lang === 'en' ? en : fr; }
 
   function pcClass(p) { return p == null ? '' : p > 100.0001 ? 'over' : p >= 75 ? 'hi' : p >= 50 ? 'mid' : 'lo'; }
   function pcHtml(p) { return p == null ? '–' : TC.fmtP(p) + ' %'; }
@@ -138,7 +144,7 @@
       (unit === 'h' ? ' ' + (en ? 'Hours: 13h30 or 13,5.' : 'Heures : 13h30 ou 13,5.') : '') + '</p>';
     h += '<div class="qbar"><span>' + (S.qEdit ? '🔓 ' + (en ? 'Annual totals can be edited' : 'Totaux annuels modifiables') : '🔒 ' + (en ? 'Annual totals locked' : 'Totaux annuels verrouillés')) + '</span>' +
       '<button type="button" class="btn sec sm" data-a="qlock">' + (S.qEdit ? (en ? 'Lock' : 'Verrouiller') : (en ? 'Edit' : 'Modifier')) + '</button></div>';
-    h += '<div class="tchead"' + st + '><span>' + esc(en ? 'Annual' : 'Annuel') + '</span>' + [1, 2, 3].slice(0, n).map(function (t) { return '<span>T' + t + '</span>'; }).join('') + '</div>';
+    h += '<div class="tchead"' + st + '><span>' + esc(en ? 'Annual' : 'Annuel') + '</span>' + [1, 2, 3].slice(0, n).map(function (t) { return '<span>' + (en ? 'Term ' : 'T') + t + '</span>'; }).join('') + '</div>';
     out.forEach(function (o) {
       var r = o.row, derived = r.t !== 'i', cls = 'tcr ' + r.t + ((hasSub && r.dom) ? ' dom' : '');
       h += '<div class="' + cls + '" data-rid="' + r.id + '"><div class="tcl">' + esc(r.label) + '</div><div class="tcg"' + st + '>';
@@ -177,6 +183,7 @@
   }
 
   function onInput(el) {
+    if (S.tab !== 'prog' && S.tab !== 'heu') return;   // champ déjà quitté (changement d'onglet)
     var fid = S.fid, kind = S.tab, cls = S.cls[fid], rid = el.getAttribute('data-r'), k = el.getAttribute('data-k');
     var val = TC.parseInput(el.value);
     if (typeof val === 'number' && isNaN(val) || (k !== 'q' && val === '/')) { el.classList.add('bad'); return; }
@@ -192,6 +199,7 @@
     save(); live();
   }
   function onChange(el) {   // à la sortie du champ : réécrire proprement la valeur
+    if (S.tab !== 'prog' && S.tab !== 'heu') return;
     var fid = S.fid, kind = S.tab, cls = S.cls[fid], rid = el.getAttribute('data-r'), k = el.getAttribute('data-k');
     var o = TC.compute(D, fid, kind, cls).filter(function (x) { return x.id === rid; })[0], unit = F[fid].kinds[kind].unit;
     el.classList.remove('bad');
@@ -200,22 +208,25 @@
 
   // ---------- informations ----------
   function infoView(fid) {
-    var f = F[fid], r = riHeader(), h = D.header, lang = f.lang;
+    var f = F[fid], r = riHeader(), h = D.header, lang = f.lang, en = lang === 'en';
     function fld(k, label, ph) { return '<label class="f">' + label + '<input data-h="' + k + '" value="' + esc(h[k]) + '" placeholder="' + esc(ph) + '"></label>'; }
-    return '<h2>Informations du document</h2><p class="lead">Ces informations sont communes aux quatre documents. Les champs laissés vides reprennent ceux de « Rendement interne » (en-tête administratif, logo, année scolaire, lieu).</p>' +
-      '<div class="card">' + fld('annee', 'Année scolaire', r.annee || '2025/2026') + fld('lieu', 'Fait à', r.lieu || 'Guider') + fld('date', 'Date', 'ex. 12 décembre 2026') +
-      fld('titre', 'Titre du signataire', window.TCDocx.DEF_TITLE[lang]) + fld('signataire', 'Nom du signataire', r.signataire || '') + '</div>' +
-      '<h3>Quotas</h3><div class="btns"><button class="btn sec sm" data-a="resetq">Rétablir les quotas de la maquette (' + esc(f.label) + ')</button></div>' +
-      '<h3>Données</h3><div class="btns"><button class="btn sec sm" data-a="exportjson">Sauvegarder (JSON)</button><button class="btn sec sm" data-a="importjson">Importer</button></div>' +
-      '<div class="btns"><button class="btn danger sm" data-a="clearform">Effacer les valeurs de ce document</button><button class="btn danger sm" data-a="clearall">Tout effacer</button></div>';
+    return '<h2>' + (en ? 'Document information' : 'Informations du document') + '</h2><p class="lead">' + (en ?
+        'This information is shared by the four documents. Empty fields use the ones from “Rendement interne” (administrative header, logo, school year, place).' :
+        'Ces informations sont communes aux quatre documents. Les champs laissés vides reprennent ceux de « Rendement interne » (en-tête administratif, logo, année scolaire, lieu).') + '</p>' +
+      '<div class="card">' + fld('annee', en ? 'School year' : 'Année scolaire', r.annee || '2025/2026') + fld('lieu', en ? 'Done at' : 'Fait à', r.lieu || 'Guider') +
+      fld('date', 'Date', en ? 'e.g. 12 December 2026' : 'ex. 12 décembre 2026') +
+      fld('titre', en ? 'Signatory title' : 'Titre du signataire', window.TCDocx.DEF_TITLE[lang]) + fld('signataire', en ? 'Signatory name' : 'Nom du signataire', r.signataire || '') + '</div>' +
+      '<h3>' + (en ? 'Annual totals' : 'Quotas') + '</h3><div class="btns"><button class="btn sec sm" data-a="resetq">' + (en ? 'Restore the template’s annual totals (' : 'Rétablir les quotas de la maquette (') + esc(f.label) + ')</button></div>' +
+      '<h3>' + (en ? 'Data' : 'Données') + '</h3><div class="btns"><button class="btn sec sm" data-a="exportjson">' + (en ? 'Save (JSON)' : 'Sauvegarder (JSON)') + '</button><button class="btn sec sm" data-a="importjson">' + (en ? 'Import' : 'Importer') + '</button></div>' +
+      '<div class="btns"><button class="btn danger sm" data-a="clearform">' + (en ? 'Clear the values of this form' : 'Effacer les valeurs de ce document') + '</button><button class="btn danger sm" data-a="clearall">' + (en ? 'Clear everything' : 'Tout effacer') + '</button></div>';
   }
 
   // ---------- contrôles ----------
   function chkView(fid, warns) {
-    var c = TC.completeness(D, fid);
-    var h = '<h2>Contrôles</h2><div class="card"><b>' + c.pct + ' %</b> des valeurs sont saisies (' + c.filled + ' sur ' + c.total + ').</div>';
-    if (!warns.length) return h + '<div class="card ok">Aucune anomalie détectée.</div>';
-    h += '<p class="lead">Touchez une ligne pour aller au champ concerné.</p>';
+    var c = TC.completeness(D, fid), en = F[fid].lang === 'en';
+    var h = '<h2>' + (en ? 'Checks' : 'Contrôles') + '</h2><div class="card"><b>' + c.pct + ' %</b> ' + (en ? 'of the values are entered (' + c.filled + ' of ' + c.total + ', up to Term ' + (D.trim || 1) + ').' : 'des valeurs sont saisies (' + c.filled + ' sur ' + c.total + ', jusqu’au trimestre ' + (D.trim || 1) + ').') + '</div>';
+    if (!warns.length) return h + '<div class="card ok">' + (en ? 'No anomaly detected.' : 'Aucune anomalie détectée.') + '</div>';
+    h += '<p class="lead">' + (en ? 'Tap a line to go to the field.' : 'Touchez une ligne pour aller au champ concerné.') + '</p>';
     warns.forEach(function (w, i) {
       var k = F[fid].kinds[w.kind].tab, cls = TC.classList(fid).filter(function (c2) { return c2.id === w.cls; })[0].label;
       h += '<button class="card warnrow" data-w="' + i + '"><b>' + esc(cls) + ' · ' + esc(k) + '</b><br>' + esc(w.msg) + '</button>';
@@ -226,19 +237,19 @@
 
   // ---------- export ----------
   function docView(fid) {
-    var f = F[fid];
-    return '<h2>Document Word</h2><p class="lead">' + esc(f.label) + ' — ' + esc(f.kinds.prog.title) + ' puis ' + esc(f.kinds.heu.title) + '. Format A4 paysage, en-tête administratif, signature.</p>' +
-      '<div class="btns"><button class="btn block" data-a="docx">Générer le fichier Word (.docx)</button></div>' +
-      '<div class="btns"><button class="btn sec block" data-a="docxall">Exporter toutes les fiches en un seul fichier</button></div>' +
-      '<p class="lead">Les valeurs vides restent vides dans le document. Vérifiez l’onglet « Contrôles » avant d’exporter.</p>';
+    var f = F[fid], en = f.lang === 'en';
+    return '<h2>' + (en ? 'Word document' : 'Document Word') + '</h2><p class="lead">' + esc(f.label) + ' — ' + esc(f.kinds.prog.title) + (en ? ' then ' : ' puis ') + esc(f.kinds.heu.title) + '. ' + (en ? 'A4 landscape, cover page for each part, administrative header, signature.' : 'Format A4 portrait, page de couverture pour chaque partie, en-tête administratif, signature.') + '</p>' +
+      '<div class="btns"><button class="btn block" data-a="docx">' + (en ? 'Generate the Word file (.docx)' : 'Générer le fichier Word (.docx)') + '</button></div>' +
+      '<div class="btns"><button class="btn sec block" data-a="docxall">' + (en ? 'Export all forms in a single file' : 'Exporter toutes les fiches en un seul fichier') + '</button></div>' +
+      '<p class="lead">' + (en ? 'Empty values stay empty in the document. Check the “Checks” tab before exporting.' : 'Les valeurs vides restent vides dans le document. Vérifiez l’onglet « Contrôles » avant d’exporter.') + '</p>';
   }
   function exportDocx() {
     var fid = S.fid, f = F[fid];
-    if (!window.docx) { toast('Bibliothèque Word indisponible'); return; }
+    if (!window.docx) { toast(tx('Bibliothèque Word indisponible', 'Word library unavailable')); return; }
     try {
       var H = effHeader(f.lang), doc = window.TCDocx.build(D, fid, H);
       window.docx.Packer.toBlob(doc).then(function (b) {
-        download(b, f.file + '_' + String(H.annee || '').replace(/[^\w]+/g, '-') + '.docx'); toast('Document généré');
+        download(b, f.file + '_' + String(H.annee || '').replace(/[^\w]+/g, '-') + '.docx'); toast(tx('Document généré', 'Document generated'));
       });
     } catch (e) { toast('Erreur : ' + e.message); }
   }
@@ -287,21 +298,21 @@
     }
     else if (a === 'docx') exportDocx();
     else if (a === 'docxall') exportAll();
-    else if (a === 'exportjson') { download(new Blob([JSON.stringify(D)], { type: 'application/json' }), 'Taux_couverture_donnees.json'); toast('Données sauvegardées'); }
+    else if (a === 'exportjson') { download(new Blob([JSON.stringify(D)], { type: 'application/json' }), 'Taux_couverture_donnees.json'); toast(tx('Données sauvegardées', 'Data saved')); }
     else if (a === 'importjson') $('#fileTc').click();
     else if (a === 'resetq') {
-      if (!confirm('Rétablir les quotas de la maquette pour ce document ?')) return;
+      if (!confirm(tx('Rétablir les quotas de la maquette pour ce document ?', 'Restore the template’s annual totals for this form?'))) return;
       var fd = D.forms[fid]; if (fd) TC.KINDS.forEach(function (k) { var kd = fd[k]; if (kd) Object.keys(kd).forEach(function (c) { Object.keys(kd[c]).forEach(function (r) { delete kd[c][r].q; delete kd[c][r].q2; if (!kd[c][r].f) delete kd[c][r]; }); }); });
-      save(); toast('Quotas rétablis');
-    } else if (a === 'clearform') { if (confirm('Effacer toutes les valeurs saisies pour ' + F[fid].label + ' ?')) { delete D.forms[fid]; save(); toast('Valeurs effacées'); renderForm(fid); } }
-    else if (a === 'clearall') { if (confirm('Tout effacer (informations et valeurs de tous les documents) ?')) { D = TC.emptyData(); save(); toast('Données effacées'); renderForm(fid); } }
+      save(); toast(tx('Quotas rétablis', 'Annual totals restored'));
+    } else if (a === 'clearform') { if (confirm(tx('Effacer toutes les valeurs saisies pour ' + F[fid].label + ' ?', 'Clear all the values entered for ' + F[fid].label + '?'))) { delete D.forms[fid]; save(); toast(tx('Valeurs effacées', 'Values cleared')); renderForm(fid); } }
+    else if (a === 'clearall') { if (confirm(tx('Tout effacer (informations et valeurs de tous les documents) ?', 'Clear everything (information and values of all documents)?'))) { D = TC.emptyData(); save(); toast(tx('Données effacées', 'Data cleared')); renderForm(fid); } }
   });
   $('#fileTc').addEventListener('change', function (e) {
     var file = e.target.files[0]; e.target.value = ''; if (!file) return;
     var rd = new FileReader();
     rd.onload = function () {
-      try { var nd = TC.normalize(JSON.parse(rd.result)); if (confirm('Remplacer les données actuelles par celles du fichier ?')) { D = nd; save(); renderForm(S.fid); toast('Données importées'); } }
-      catch (er) { toast('Fichier illisible'); }
+      try { var nd = TC.normalize(JSON.parse(rd.result)); if (confirm(tx('Remplacer les données actuelles par celles du fichier ?', 'Replace the current data with the file’s?'))) { D = nd; save(); renderForm(S.fid); toast(tx('Données importées', 'Data imported')); } }
+      catch (er) { toast(tx('Fichier illisible', 'Unreadable file')); }
     };
     rd.readAsText(file);
   });

@@ -1,18 +1,16 @@
 /* Taux de couverture — export Word (.docx), d'après les maquettes :
-   partie 1 = programmes, partie 2 = heures ; en-tête administratif bilingue ; A4 paysage. */
+   partie 1 = programmes, partie 2 = heures ; en-tête administratif bilingue ; français : A4 portrait ; anglais : A4 paysage. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('docx'), require('./tc-core.js'));
   else root.TCDocx = factory(root.docx, root.TC);
 })(typeof self !== 'undefined' ? self : this, function (D, TC) {
   'use strict';
 
-  var FONT = 'Times New Roman';
-  var PAGE_W = 15438;                 // largeur utile : A4 paysage, marges 700
-  var ROW_H = 200;                    // hauteur estimée d'une ligne (pagination)
-  var PAGE_H = 10300;                 // hauteur utile estimée d'une page
-  var HEAD_H = 3100, TITLE_H = 520;   // bloc d'en-tête + titre (estimation)
+  var FONT = 'Times New Roman';       // textes hors tableaux
+  var TF = 'Arial Narrow';            // caractères dans les tableaux
+  var TS = 12;                        // taille (pt) dans les tableaux
+  var PW = { portrait: 10506, landscape: 15438 };   // largeur utile A4, marges 700
   var GREEN = '92D050', GREY = 'D9D9D9';
-  var SZ = { v: 8 };                 // taille de police des tableaux
 
   var NB = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
   var NO_BORDERS = { top: NB, bottom: NB, left: NB, right: NB };
@@ -27,7 +25,7 @@
 
   function run(t, o) {
     o = o || {};
-    return new D.TextRun({ text: t, bold: o.bold, italics: o.italics, font: FONT, size: Math.round((o.size || 9) * 2), color: o.color });
+    return new D.TextRun({ text: t, bold: o.bold, italics: o.italics, font: o.font || FONT, size: Math.round((o.size || 9) * 2), color: o.color });
   }
   function para(t, o) {
     o = o || {};
@@ -35,11 +33,12 @@
       alignment: o.align || D.AlignmentType.LEFT,
       spacing: { before: o.before || 0, after: o.after || 0 },
       keepNext: o.keepNext, pageBreakBefore: o.pageBreakBefore,
-      run: { font: FONT, size: Math.round((o.size || 9) * 2) },   // marque de paragraphe : cellules vides à la même hauteur que les cellules remplies
+      run: { font: o.font || FONT, size: Math.round((o.size || 9) * 2) },   // marque de paragraphe : cellules vides à la même hauteur que les cellules remplies
       children: Array.isArray(t) ? t : [run(t, o)]
     });
   }
-  function gap(tw) { return new D.Paragraph({ spacing: { before: 0, after: 0, line: tw, lineRule: D.LineRuleType.EXACT }, children: [run('', { size: 1 })] }); }
+  // décalage d'une ligne (ligne vide à la taille du texte des tableaux)
+  function blank() { return new D.Paragraph({ spacing: { before: 0, after: 0 }, run: { font: TF, size: TS * 2 }, children: [run('', { size: TS, font: TF })] }); }
   function cell(text, o) {
     o = o || {};
     return new D.TableCell({
@@ -47,9 +46,9 @@
       width: { size: o.w, type: D.WidthType.DXA },
       shading: o.fill ? { type: D.ShadingType.CLEAR, fill: o.fill, color: 'auto' } : undefined,
       verticalAlign: o.valign || D.VerticalAlign.CENTER,
-      margins: o.margins || { top: 6, bottom: 6, left: 50, right: 50 },
+      margins: o.margins || { top: 10, bottom: 10, left: 50, right: 50 },
       borders: o.borders || BORDERS,
-      children: o.children || [para(text, { align: o.align || D.AlignmentType.CENTER, bold: o.bold, size: o.size || SZ.v, keepNext: o.keepNext })]
+      children: o.children || [para(text, { align: o.align || D.AlignmentType.CENTER, bold: o.bold, size: TS, font: TF, keepNext: o.keepNext })]
     });
   }
   function table(widths, rows, o) {
@@ -77,7 +76,7 @@
     });
     return out.length ? out : [para('')];
   }
-  function headBlock(H) {
+  function headBlock(H, pw) {
     var logo = [para('')];
     if (H.logo) {
       try {
@@ -86,12 +85,13 @@
       } catch (e) { /* logo illisible : ignoré */ }
     }
     var m = { top: 0, bottom: 0, left: 80, right: 80 };
-    return table([6600, 2238, 6600], [new D.TableRow({
+    var mid = pw > 12000 ? 2238 : 1506, sd = Math.floor((pw - mid) / 2);
+    return table([sd, mid, pw - mid - sd], [new D.TableRow({
       cantSplit: true,
       children: [
-        cell('', { w: 6600, borders: NO_BORDERS, margins: m, valign: D.VerticalAlign.TOP, children: side(H.lines, 'fr') }),
-        cell('', { w: 2238, borders: NO_BORDERS, margins: m, children: logo }),
-        cell('', { w: 6600, borders: NO_BORDERS, margins: m, valign: D.VerticalAlign.TOP, children: side(H.lines, 'en') })
+        cell('', { w: sd, borders: NO_BORDERS, margins: m, valign: D.VerticalAlign.TOP, children: side(H.lines, 'fr') }),
+        cell('', { w: mid, borders: NO_BORDERS, margins: m, children: logo }),
+        cell('', { w: pw - mid - sd, borders: NO_BORDERS, margins: m, valign: D.VerticalAlign.TOP, children: side(H.lines, 'en') })
       ]
     })], {});
   }
@@ -109,38 +109,36 @@
     return { q: q, f: f, p: p };
   }
 
-  // tableau « une classe » (maquettes francophones)
-  function singleTable(form, kind, cls) {
-    SZ.v = 8;
+  // tableau « une classe » (maquettes francophones, portrait)
+  function singleTable(form, kind, cls, pw) {
     var K = form.kinds[kind], W = WORDS[form.lang], unit = K.unit;
-    var w0 = 4400, wq = 1700, wn = Math.floor((PAGE_W - w0 - wq) / 6);
-    var widths = [w0, wq, wn, wn, wn, wn, wn, wn];
+    var wq = 1450, wf = 1050, wr = 800, w0 = pw - wq - 3 * (wf + wr);
+    var widths = [w0, wq, wf, wr, wf, wr, wf, wr];
     var out = TC.compute(CUR, form.id, kind, cls.id);
     var sec = TC.sectionFor(form.id, kind, cls.id), hasSub = sec.rows.some(function (r) { return r.t === 's'; });
     var h1 = new D.TableRow({ cantSplit: true, tableHeader: true, children: [
       cell(form.first, { w: w0, rowSpan: 2, bold: true, align: D.AlignmentType.LEFT, keepNext: true }),
       cell(K.qlabel, { w: wq, rowSpan: 2, bold: true, keepNext: true }),
-      cell(W.t[0], { w: wn * 2, span: 2, bold: true, keepNext: true }),
-      cell(W.t[1], { w: wn * 2, span: 2, bold: true, keepNext: true }),
-      cell(W.t[2], { w: wn * 2, span: 2, bold: true, keepNext: true })
+      cell(W.t[0], { w: wf + wr, span: 2, bold: true, keepNext: true }),
+      cell(W.t[1], { w: wf + wr, span: 2, bold: true, keepNext: true }),
+      cell(W.t[2], { w: wf + wr, span: 2, bold: true, keepNext: true })
     ] });
-    var h2cells = []; for (var i = 0; i < 3; i++) { h2cells.push(cell(W.done, { w: wn, bold: true, keepNext: true })); h2cells.push(cell(W.rate, { w: wn, bold: true, keepNext: true })); }
+    var h2cells = []; for (var i = 0; i < 3; i++) { h2cells.push(cell(W.done, { w: wf, bold: true, keepNext: true })); h2cells.push(cell(W.rate, { w: wr, bold: true, keepNext: true })); }
     var rows = [h1, new D.TableRow({ cantSplit: true, tableHeader: true, children: h2cells })];
     out.forEach(function (o, k) {
-      var st = styleOf(o, hasSub), v = vals(o, unit, form.lang), last = k === out.length - 1;
-      var c = [cell(o.row.label, { w: w0, align: D.AlignmentType.LEFT, bold: st.bold, fill: st.fill, keepNext: !last }),
-               cell(v.q, { w: wq, bold: st.bold, fill: st.fill, keepNext: !last })];
-      for (var j = 0; j < 3; j++) { c.push(cell(v.f[j], { w: wn, bold: st.bold, fill: st.fill, keepNext: !last })); c.push(cell(v.p[j], { w: wn, bold: st.bold, fill: st.fill, keepNext: !last })); }
+      var st = styleOf(o, hasSub), v = vals(o, unit, form.lang), kn = k < 2;   // le tableau peut changer de page, jamais juste après son titre
+      var c = [cell(o.row.label, { w: w0, align: D.AlignmentType.LEFT, bold: st.bold, fill: st.fill, keepNext: kn }),
+               cell(v.q, { w: wq, bold: st.bold, fill: st.fill, keepNext: kn })];
+      for (var j = 0; j < 3; j++) { c.push(cell(v.f[j], { w: wf, bold: st.bold, fill: st.fill, keepNext: kn })); c.push(cell(v.p[j], { w: wr, bold: st.bold, fill: st.fill, keepNext: kn })); }
       rows.push(new D.TableRow({ cantSplit: true, children: c }));
     });
     return table(widths, rows, {});
   }
 
-  // tableau « deux classes côte à côte » (maquettes anglophones)
-  function pairTable(form, kind, sec) {
-    SZ.v = 7.5;
+  // tableau « deux classes côte à côte » (maquettes anglophones, paysage)
+  function pairTable(form, kind, sec, pw) {
     var K = form.kinds[kind], W = WORDS[form.lang], unit = K.unit;
-    var wq = 1100, wd = 800, wp = 900, blk = wq + 3 * (wd + wp), w0 = PAGE_W - 2 * blk;
+    var wq = 950, wd = 750, wp = 800, blk = wq + 3 * (wd + wp), w0 = pw - 2 * blk;
     var widths = [w0]; for (var b = 0; b < 2; b++) { widths.push(wq); for (var t = 0; t < 3; t++) { widths.push(wd); widths.push(wp); } }
     var comp = sec.classes.map(function (c) { return TC.compute(CUR, form.id, kind, c.id); });
     var hasSub = sec.rows.some(function (r) { return r.t === 's'; });
@@ -148,7 +146,7 @@
     var r2 = [], r3 = [];
     sec.classes.forEach(function (c) {
       r1.push(cell(c.label.toUpperCase(), { w: blk, span: 7, bold: true, keepNext: true }));
-      r2.push(cell(K.qlabel, { w: wq, rowSpan: 2, bold: true, size: 7.5, keepNext: true }));
+      r2.push(cell(K.qlabel, { w: wq, rowSpan: 2, bold: true, keepNext: true }));
       for (var t = 0; t < 3; t++) {
         r2.push(cell(W.t[t], { w: wd + wp, span: 2, bold: true, keepNext: true }));
         r3.push(cell(W.done, { w: wd, bold: true, keepNext: true })); r3.push(cell(W.rate, { w: wp, bold: true, keepNext: true }));
@@ -156,80 +154,89 @@
     });
     var rows = [new D.TableRow({ cantSplit: true, tableHeader: true, children: r1 }), new D.TableRow({ cantSplit: true, tableHeader: true, children: r2 }), new D.TableRow({ cantSplit: true, tableHeader: true, children: r3 })];
     sec.rows.forEach(function (row, k) {
-      var last = k === sec.rows.length - 1, st = null, cells = [];
+      var kn = k < 2, cells = [];
       comp.forEach(function (out, ci) {
-        var o = out[k], s = styleOf(o, hasSub), v = vals(o, unit, form.lang); st = st || s;
-        if (ci === 0) cells.push(cell(row.label, { w: w0, align: D.AlignmentType.LEFT, bold: s.bold, fill: s.fill, keepNext: !last }));
-        cells.push(cell(v.q, { w: wq, bold: s.bold, fill: s.fill, keepNext: !last }));
-        for (var j = 0; j < 3; j++) { cells.push(cell(v.f[j], { w: wd, bold: s.bold, fill: s.fill, keepNext: !last })); cells.push(cell(v.p[j], { w: wp, bold: s.bold, fill: s.fill, keepNext: !last })); }
+        var o = out[k], s = styleOf(o, hasSub), v = vals(o, unit, form.lang);
+        if (ci === 0) cells.push(cell(row.label, { w: w0, align: D.AlignmentType.LEFT, bold: s.bold, fill: s.fill, keepNext: kn }));
+        cells.push(cell(v.q, { w: wq, bold: s.bold, fill: s.fill, keepNext: kn }));
+        for (var j = 0; j < 3; j++) { cells.push(cell(v.f[j], { w: wd, bold: s.bold, fill: s.fill, keepNext: kn })); cells.push(cell(v.p[j], { w: wp, bold: s.bold, fill: s.fill, keepNext: kn })); }
       });
-      rows.push(new D.TableRow({ cantSplit: true, children: cells }));
+      rows.push(new D.TableRow({ cantSplit: true, tableHeader: false, children: cells }));
     });
     return table(widths, rows, {});
   }
 
   // ---------- document ----------
   var CUR = null;
-  function addForm(kids, formId, H) {
-    var form = TC.CFG[formId], lang = form.lang, W = WORDS[lang], used = 0, first = kids.length;
+  var COVER = {
+    fr: { year: 'Année scolaire : ', term: ['1er trimestre', '2ème trimestre', '3ème trimestre'] },
+    en: { year: 'School year: ', term: ['1st Term', '2nd Term', '3rd Term'] }
+  };
 
-    function newPart(kind) {
-      kids.push(para('', { size: 1, pageBreakBefore: kids.length > 0 }));
-      kids.push(headBlock(H));
-      kids.push(para(form.kinds[kind].title, { align: D.AlignmentType.CENTER, bold: true, size: 13, before: 140, after: 100 }));
-      used = HEAD_H + TITLE_H;
-    }
-    // pagination déterministe : on estime la hauteur de chaque tableau et on saute la page s'il ne tient plus
-    function place(h, nodes) {
-      if (used + h > PAGE_H) { kids.push(para('', { size: 1, pageBreakBefore: true })); used = 0; }
-      nodes.forEach(function (n) { kids.push(n); });
-      used += h;
-    }
-    TC.KINDS.forEach(function (kind) {
-      newPart(kind);
-      var secs = form.tables[kind];
-      secs.forEach(function (sec) {
+  // page de couverture d'une partie (programmes ou heures)
+  function cover(kids, form, kind, H, pw, first) {
+    var W = WORDS[form.lang], C = COVER[form.lang], tr = Math.min(3, Math.max(1, CUR.trim || 1));
+    kids.push(para('', { size: 1, pageBreakBefore: !first }));
+    kids.push(headBlock(H, pw));
+    kids.push(para(form.kinds[kind].title, { align: D.AlignmentType.CENTER, bold: true, size: 22, before: 2600, after: 500 }));
+    kids.push(para(C.year + (H.annee || '………………'), { align: D.AlignmentType.CENTER, bold: true, size: 16, after: 200 }));
+    kids.push(para(C.term[tr - 1], { align: D.AlignmentType.CENTER, bold: true, size: 16 }));
+    signature(kids, form, H, 2600);
+  }
+  function signature(kids, form, H, before) {
+    var W = WORDS[form.lang], lang = form.lang, lieu = H.lieu || '', date = H.date || '………………………………';
+    kids.push(para(W.fait + (lieu || '………………') + W.le + date, { align: D.AlignmentType.RIGHT, size: 11, before: before || 200, keepNext: true }));
+    kids.push(para(H.titre || DEF_TITLE[lang], { align: D.AlignmentType.RIGHT, bold: true, size: 11, before: 60, after: 500, keepNext: !!H.signataire }));
+    if (H.signataire) kids.push(para(H.signataire, { align: D.AlignmentType.RIGHT, bold: true, size: 11 }));
+  }
+
+  // une fiche = une section (français : portrait, anglais : paysage)
+  function addForm(formId, H) {
+    var form = TC.CFG[formId], pw = form.lang === 'fr' ? PW.portrait : PW.landscape, kids = [];
+    TC.KINDS.forEach(function (kind, ki) {
+      cover(kids, form, kind, H, pw, ki === 0);
+      kids.push(para('', { size: 1, pageBreakBefore: true }));
+      kids.push(headBlock(H, pw));
+      kids.push(para(form.kinds[kind].title, { align: D.AlignmentType.CENTER, bold: true, size: 13, before: 140, after: 100, keepNext: true }));
+      form.tables[kind].forEach(function (sec) {
         if (form.layout === 'pair') {
-          place((sec.rows.length + 3) * ROW_H + 140, [pairTable(form, kind, sec), gap(120)]);
+          kids.push(blank());
+          kids.push(pairTable(form, kind, sec, pw));
         } else {
           sec.classes.forEach(function (cl) {
-            place((sec.rows.length + 2) * ROW_H + 440, [para(cl.label, { bold: true, size: 10, before: 60, after: 40, keepNext: true }), singleTable(form, kind, cl), gap(100)]);
+            kids.push(blank());                                            // une ligne entre le tableau précédent et ce titre
+            kids.push(para(cl.label, { bold: true, size: TS, font: TF, keepNext: true }));
+            kids.push(singleTable(form, kind, cl, pw));
           });
         }
       });
     });
-    // signature
-    var lieu = H.lieu || '', date = H.date || '………………………………';
-    var sig = [
-      para(W.fait + (lieu || '………………') + W.le + date, { align: D.AlignmentType.RIGHT, size: 10, before: 200 }),
-      para(H.titre || DEF_TITLE[lang], { align: D.AlignmentType.RIGHT, bold: true, size: 10, before: 60, after: 500 })
-    ];
-    if (H.signataire) sig.push(para(H.signataire, { align: D.AlignmentType.RIGHT, bold: true, size: 10 }));
-    place(1500, sig);
+    kids.push(blank());
+    signature(kids, form, H, 200);
+    var land = form.lang !== 'fr';
+    return {
+      properties: { page: { size: { width: 11906, height: 16838, orientation: land ? D.PageOrientation.LANDSCAPE : D.PageOrientation.PORTRAIT }, margin: { top: 600, bottom: 600, left: 700, right: 700, header: 300, footer: 300 } } },
+      children: kids
+    };
   }
 
-  function makeDoc(kids, title) {
+  function makeDoc(sections, title) {
     return new D.Document({
       creator: 'Rendement interne',
       title: title,
       styles: { default: { document: { run: { font: FONT, size: 18 } } } },
-      sections: [{
-        properties: { page: { size: { width: 11906, height: 16838, orientation: D.PageOrientation.LANDSCAPE }, margin: { top: 600, bottom: 600, left: 700, right: 700, header: 300, footer: 300 } } },
-        children: kids
-      }]
+      sections: sections
     });
   }
   // une fiche
   function build(data, formId, H) {
-    CUR = data; var kids = [];
-    addForm(kids, formId, H);
-    return makeDoc(kids, TC.CFG[formId].kinds.prog.title);
+    CUR = data;
+    return makeDoc([addForm(formId, H)], TC.CFG[formId].kinds.prog.title);
   }
   // toutes les fiches dans un seul fichier, dans l'ordre de `ids` (français puis anglais) ; hFor(lang) donne l'en-tête
   function buildAll(data, ids, hFor) {
-    CUR = data; var kids = [];
-    ids.forEach(function (id) { addForm(kids, id, hFor(TC.CFG[id].lang)); });
-    return makeDoc(kids, 'Taux de couverture');
+    CUR = data;
+    return makeDoc(ids.map(function (id) { return addForm(id, hFor(TC.CFG[id].lang)); }), 'Taux de couverture');
   }
 
   return { build: build, buildAll: buildAll, DEF_TITLE: DEF_TITLE };
