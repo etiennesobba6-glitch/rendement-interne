@@ -20,6 +20,7 @@
     <div id="yearBox"></div>
     <a class="bigbtn" href="#/ri"><span class="bb-ico">📊</span><span class="bb-t"><b>Rendement interne</b><small>Rapport trimestriel : effectifs, admis, taux</small></span><span class="bb-go">›</span></a>
     <a class="bigbtn" href="#/tc"><span class="bb-ico">📚</span><span class="bb-t"><b>Taux de couverture</b><small>Programmes et heures · préscolaire et primaire</small></span><span class="bb-go">›</span></a>
+    <a class="bigbtn" href="#/annuaire"><span class="bb-ico">📞</span><span class="bb-t"><b>Annuaire</b><small>Directeurs d’école : contacts et appels</small></span><span class="bb-go">›</span></a>
   </div>
 </section>
 
@@ -70,9 +71,25 @@
   </nav>
 </section>
 
+<!-- ANNUAIRE -->
+<section id="screen-ct" class="screen" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <button id="ctBack" class="chip" type="button" aria-label="Accueil">‹</button>
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <div>
+        <h1>Annuaire</h1>
+        <p>Directeurs d’école · IAEB</p>
+      </div>
+    </div>
+  </header>
+  <main id="ct-view" class="view" tabindex="-1"></main>
+</section>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileJson" accept="application/json,.json" hidden>
 <input type="file" id="fileLogo" accept="image/*" hidden>
+<input type="file" id="fileContacts" accept=".xlsx,.csv,.json,.txt,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <input type="file" id="fileYears" accept="application/json,.json" hidden>
 <input type="file" id="fileTc" accept="application/json,.json" hidden>
 
@@ -89,6 +106,9 @@
 <script src="js/tc-app.js"></script>
 <script src="js/years.js"></script>
 <script src="js/android.js"></script>
+<script src="js/xlsx-lite.js"></script>
+<script src="js/contacts-core.js"></script>
+<script src="js/contacts.js"></script>
 <script src="js/nav.js"></script>
 </body>
 </html>

@@ -195,3 +195,14 @@ table.mini tr.tot td{background:#eef2f0;font-weight:700}
 .rp-t .tt{background:#e6f2ed}.rp-t.derived .tt{background:#eef6f3}.rp-t.iaeb .tt{background:#d3e8df}
 .rp-t tr.tot td{background:#ededed}.rp-t .nil{color:#000}
 .trbox{background:#e6f2ed}
+
+/* Annuaire */
+.row-b{display:flex;flex-wrap:wrap;gap:8px}
+.ct-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ct-h b{color:var(--dark);font-size:16px}
+.ct-n{color:var(--mut);font-size:14px;margin:2px 0 8px}
+.ct-tel{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;align-items:center}
+.ct-call{flex:1 1 100%;font-size:17px;letter-spacing:.02em;text-decoration:none}
+.ct-tel a{text-decoration:none}.ct-tel a.sm{flex:1 1 40%}
+.ct-no{color:var(--mut);font-size:13px;font-style:italic;margin:0 0 6px}
+.ct-e{margin-top:4px}

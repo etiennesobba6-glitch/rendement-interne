@@ -16,7 +16,7 @@
     if (!t) { alert(msg); return; }
     t.textContent = msg; t.classList.add('show'); setTimeout(function () { t.classList.remove('show'); }, 4500);
   }
-  var MIME = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', json: 'application/json' };
+  var MIME = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', json: 'application/json', csv: 'text/csv' };
   window.AndroidSave = function (blob, name) {
     if (!P) return false;
     var ext = (name.split('.').pop() || '').toLowerCase();
