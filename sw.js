@@ -1,5 +1,5 @@
-const CACHE = 'ri-v17';
-const FILES = ['./', 'index.html', 'css/style.css', 'js/core.js', 'js/observations.js', 'js/report.js', 'js/export-docx.js', 'js/preview.js', 'js/app.js', 'js/tc-config.js', 'js/tc-core.js', 'js/tc-docx.js', 'js/tc-app.js', 'js/nav.js', 'js/years.js', 'js/android.js', 'js/xlsx-lite.js', 'js/contacts-core.js', 'js/contacts.js', 'vendor/docx.iife.js', 'manifest.json', 'icon.svg'];
+const CACHE = 'ri-v18';
+const FILES = ['./', 'index.html', 'css/style.css', 'js/core.js', 'js/observations.js', 'js/report.js', 'js/export-docx.js', 'js/preview.js', 'js/app.js', 'js/tc-config.js', 'js/tc-core.js', 'js/tc-docx.js', 'js/tc-app.js', 'js/nav.js', 'js/years.js', 'js/android.js', 'js/xlsx-lite.js', 'js/contacts-core.js', 'js/contacts.js', 'js/pers-core.js', 'js/pers-export.js', 'js/pers.js', 'vendor/docx.iife.js', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

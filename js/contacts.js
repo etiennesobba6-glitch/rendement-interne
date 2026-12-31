@@ -1,9 +1,11 @@
-/* Annuaire des directeurs : contacts enregistrés sur l'appareil (jamais dans le dépôt), appels, SMS, WhatsApp, import/export. */
+/* Annuaire : trois onglets (Directeurs, Enseignants du niveau III, Tous) alimentés par la mise en place du personnel,
+   avec appels, SMS et WhatsApp. Sans personnel importé, l'onglet Directeurs garde l'ancien annuaire (import Excel/CSV/JSON).
+   Les contacts restent sur l'appareil (jamais dans le dépôt). */
 (function () {
   'use strict';
-  var C = window.ContactsCore, KEY = 'iaeb_contacts_v1';
-  var view = document.getElementById('ct-view');
-  var S = { q: '', cat: '', edit: null };
+  var C = window.ContactsCore, P = window.PersCore, KEY = 'iaeb_contacts_v1';
+  var view = document.getElementById('ct-view'), tabbar = document.getElementById('ct-tabbar');
+  var S = { tab: 'dir', q: '', cat: '', edit: null, limit: 60, focusQ: false };
   var items = load();
 
   function load() { try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); return o && Array.isArray(o.items) ? o.items.map(C.norm) : []; } catch (e) { return []; } }
@@ -15,7 +17,31 @@
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
-  function cats() { var m = {}, o = []; items.forEach(function (x) { if (!(x.cat in m)) { m[x.cat] = 0; o.push(x.cat); } m[x.cat]++; }); return o.map(function (c) { return { c: c, n: m[c] }; }); }
+
+  // ---------- sources de contacts ----------
+  function persons() { return window.Pers ? window.Pers.items() : []; }
+  function fromPerson(p) { return { id: 'P' + p.id, pid: p.id, cat: P.SEC_SHORT[p.sec], ecole: p.ecole, nom: p.nom, tels: P.phones(p), info: [p.grade, p.fonction, p.classe].filter(Boolean).join(' · ') }; }
+  function source() {
+    var ps = persons();
+    if (!ps.length) return S.tab === 'dir' ? items.map(function (x) { return { id: x.id, legacy: true, cat: x.cat, ecole: x.ecole, nom: x.nom, tels: x.tels, info: '' }; }) : [];
+    var l = ps;
+    if (S.tab === 'dir') l = ps.filter(P.isDirector); else if (S.tab === 'n3') l = ps.filter(P.isNiveau3);
+    var legacy = {}; items.forEach(function (x) { if (x.tels.length) legacy[P.plain(x.ecole)] = x.tels; });
+    return P.sortItems(l).map(function (p) {
+      var e = fromPerson(p);
+      if (S.tab === 'dir' && !e.tels.length && legacy[P.plain(p.ecole)]) e.tels = legacy[P.plain(p.ecole)];   // numéro de l'ancien annuaire si la fiche n'en a pas
+      return e;
+    });
+  }
+  function cats(list) { var m = {}, o = []; list.forEach(function (x) { if (!(x.cat in m)) { m[x.cat] = 0; o.push(x.cat); } m[x.cat]++; }); return o.map(function (c) { return { c: c, n: m[c] }; }); }
+  function filter(list) {
+    var s = P.plain(S.q).trim(), d = s.replace(/\D/g, '');
+    return list.filter(function (x) {
+      if (S.cat && x.cat !== S.cat) return false;
+      if (!s) return true;
+      return P.plain(x.ecole).indexOf(s) >= 0 || P.plain(x.nom).indexOf(s) >= 0 || P.plain(x.info).indexOf(s) >= 0 || P.plain(x.cat).indexOf(s) >= 0 || (d.length >= 3 && x.tels.some(function (t) { return t.indexOf(d) >= 0; }));
+    });
+  }
 
   function phoneRows(x) {
     if (!x.tels.length) return '<div class="ct-no">Aucun numéro</div>';
@@ -26,12 +52,12 @@
     }).join('');
   }
   function card(x) {
-    return '<div class="card ct"><div class="ct-h"><b>' + esc(x.ecole || '(sans nom d’école)') + '</b>' + (x.cat ? '<span class="pill">' + esc(x.cat) + '</span>' : '') + '</div>' +
-      '<div class="ct-n">' + esc(x.nom || '—') + '</div>' + phoneRows(x) +
-      '<div class="ct-e"><button class="btn sec sm" type="button" data-a="edit" data-id="' + esc(x.id) + '">✏️ Modifier</button></div></div>';
+    return '<div class="card ct"><div class="ct-h"><b>' + esc(S.tab === 'dir' ? (x.ecole || '(sans nom d’école)') : x.nom) + '</b>' + (x.cat ? '<span class="pill">' + esc(x.cat) + '</span>' : '') + '</div>' +
+      '<div class="ct-n">' + esc(S.tab === 'dir' ? (x.nom || '—') : (x.ecole || '—')) + '</div>' + (x.info ? '<div class="pe-l">' + esc(x.info) + '</div>' : '') + phoneRows(x) +
+      '<div class="ct-e"><button class="btn sec sm" type="button" data-a="' + (x.pid ? 'fiche' : 'edit') + '" data-id="' + esc(x.pid || x.id) + '">' + (x.pid ? '👤 Fiche' : '✏️ Modifier') + '</button></div></div>';
   }
   function form(x) {
-    var isNew = !x.id, cs = cats();
+    var isNew = !x.id, cs = cats(items);
     return '<div class="card"><h3 style="margin-top:0">' + (isNew ? 'Nouveau contact' : 'Modifier le contact') + '</h3>' +
       '<label class="f">Catégorie<input id="ct-cat" list="ct-cats" value="' + esc(x.cat) + '" placeholder="Ex. : PRIMAIRE PUBLIC"></label>' +
       '<datalist id="ct-cats">' + cs.map(function (c) { return '<option value="' + esc(c.c) + '">'; }).join('') + '</datalist>' +
@@ -44,23 +70,24 @@
   }
 
   function render() {
-    if (S.edit) { var cur = S.edit === 'new' ? { cat: S.cat, ecole: '', nom: '', tels: [] } : items.filter(function (x) { return x.id === S.edit; })[0] || { cat: '', ecole: '', nom: '', tels: [] }; view.innerHTML = form(cur); return; }
-    var cs = cats(), list = C.search(items, S.q, S.cat);
-    var h = '<div class="card ct-bar"><input id="ct-q" class="in" type="search" placeholder="Rechercher : école, directeur, numéro…" value="' + esc(S.q) + '" autocomplete="off">' +
-      '<div class="row-b" style="margin-top:10px"><button class="btn sm" type="button" data-a="new">➕ Ajouter</button>' +
-      '<button class="btn sm sec" type="button" data-a="import">📥 Importer</button>' +
-      '<button class="btn sm sec" type="button" data-a="exp-csv">📤 Exporter (Excel)</button></div></div>';
-    if (cs.length > 1) h += '<div class="seg" style="margin:0 0 10px;overflow-x:auto"><button type="button" data-a="cat" data-c="" class="' + (S.cat ? '' : 'on') + '">Tous (' + items.length + ')</button>' +
+    Array.prototype.forEach.call(tabbar.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); });
+    if (S.edit) { var cur = S.edit === 'new' ? { cat: '', ecole: '', nom: '', tels: [] } : items.filter(function (x) { return x.id === S.edit; })[0] || { cat: '', ecole: '', nom: '', tels: [] }; view.innerHTML = form(cur); return; }
+    var src = source(), cs = cats(src), list = filter(src), hasP = persons().length > 0;
+    if (S.cat && !cs.some(function (c) { return c.c === S.cat; })) { S.cat = ''; list = filter(src); }
+    var title = S.tab === 'dir' ? 'Directeurs' : S.tab === 'n3' ? 'Enseignants du niveau III (CM1, CM2)' : 'Tous les agents';
+    var h = '<div class="card ct-bar"><input id="ct-q" class="in" type="search" placeholder="Rechercher : école, nom, numéro…" value="' + esc(S.q) + '" autocomplete="off">' +
+      '<div class="row-b" style="margin-top:10px">' + (hasP ? '<button class="btn sm sec" type="button" data-a="exp-csv">📤 Exporter la liste (Excel)</button>' :
+        '<button class="btn sm" type="button" data-a="new">➕ Ajouter</button><button class="btn sm sec" type="button" data-a="import">📥 Importer</button><button class="btn sm sec" type="button" data-a="exp-csv">📤 Exporter (Excel)</button>') + '</div></div>';
+    if (cs.length > 1) h += '<div class="seg" style="margin:0 0 10px;overflow-x:auto"><button type="button" data-a="cat" data-c="" class="' + (S.cat ? '' : 'on') + '">Tous (' + src.length + ')</button>' +
       cs.map(function (c) { return '<button type="button" data-a="cat" data-c="' + esc(c.c) + '" class="' + (S.cat === c.c ? 'on' : '') + '">' + esc(c.c || 'Sans catégorie') + ' (' + c.n + ')</button>'; }).join('') + '</div>';
-    if (!items.length) {
-      h += '<div class="card"><b>L’annuaire est vide.</b><p class="lead" style="margin:6px 0 10px">Importez votre fichier Excel (.xlsx), un fichier CSV ou JSON : colonnes <i>École</i>, <i>Directeur / Directrice</i> et <i>Téléphone</i>. Les lignes de titre (ex. « PRIMAIRE PUBLIC ») deviennent des catégories.</p>' +
+    if (!src.length) {
+      h += '<div class="card"><b>' + (hasP ? 'Aucun agent dans cet onglet.' : 'L’annuaire est vide.') + '</b>' +
+        (hasP ? '' : '<p class="lead" style="margin:6px 0 10px">L’annuaire se remplit tout seul à partir de la <b>mise en place du personnel</b> : ouvrez <a href="#/personnel">Personnel</a> et importez votre classeur. Vous pouvez aussi importer ici un fichier Excel/CSV/JSON (colonnes <i>École</i>, <i>Directeur / Directrice</i>, <i>Téléphone</i>) pour les directeurs.</p>') +
         '<p class="lead" style="margin:0">Les contacts restent <b>sur cet appareil</b> : ils ne sont ni envoyés sur Internet ni ajoutés au dépôt GitHub.</p></div>';
     } else {
-      h += '<p class="lead" style="margin:0 0 8px">' + list.length + ' contact' + (list.length > 1 ? 's' : '') + '</p>' + (list.length ? list.map(card).join('') : '<div class="card">Aucun résultat.</div>');
-      h += '<details style="margin-top:14px"><summary>Plus d’options</summary><div class="in-d"><div class="row-b">' +
-        '<button class="btn sm sec" type="button" data-a="exp-json">Sauvegarde (JSON)</button>' +
-        '<button class="btn sm danger" type="button" data-a="clear">Tout effacer</button></div>' +
-        '<p class="lead" style="margin:10px 0 0">Importer un fichier : les écoles déjà présentes (même catégorie et même nom) sont mises à jour, les nouvelles sont ajoutées.</p></div></details>';
+      h += '<p class="lead" style="margin:0 0 8px">' + esc(title) + ' — ' + list.length + ' contact' + (list.length > 1 ? 's' : '') + '</p>' + (list.length ? list.slice(0, S.limit).map(card).join('') : '<div class="card">Aucun résultat.</div>');
+      if (list.length > S.limit) h += '<button class="btn sec block" type="button" data-a="more">Afficher plus (' + (list.length - S.limit) + ' restants)</button>';
+      if (!hasP && items.length) h += '<details style="margin-top:14px"><summary>Plus d’options</summary><div class="in-d"><div class="row-b"><button class="btn sm sec" type="button" data-a="exp-json">Sauvegarde (JSON)</button><button class="btn sm danger" type="button" data-a="clear">Tout effacer</button></div></div></details>';
     }
     view.innerHTML = h;
     var q = document.getElementById('ct-q');
@@ -79,12 +106,14 @@
     }).catch(function (e) { toast('Import impossible : ' + (e && e.message || e)); });
   }
 
-  view.addEventListener('input', function (e) { if (e.target.id === 'ct-q') { S.q = e.target.value; S.focusQ = true; render(); } });
+  view.addEventListener('input', function (e) { if (e.target.id === 'ct-q') { S.q = e.target.value; S.limit = 60; S.focusQ = true; render(); } });
   view.addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return;
     var a = b.getAttribute('data-a'), id = b.getAttribute('data-id');
     S.focusQ = false;
-    if (a === 'cat') { S.cat = b.getAttribute('data-c'); render(); }
+    if (a === 'cat') { S.cat = b.getAttribute('data-c'); S.limit = 60; render(); }
+    else if (a === 'more') { S.limit += 120; render(); }
+    else if (a === 'fiche') { window.Pers.edit(id); location.hash = '#/personnel'; }
     else if (a === 'new') { S.edit = 'new'; render(); window.scrollTo(0, 0); }
     else if (a === 'edit') { S.edit = id; render(); window.scrollTo(0, 0); }
     else if (a === 'cancel') { S.edit = null; render(); }
@@ -97,10 +126,14 @@
     }
     else if (a === 'del') { if (confirm('Supprimer ce contact ?')) { items = items.filter(function (x) { return x.id !== id; }); save(); S.edit = null; render(); toast('Contact supprimé'); } }
     else if (a === 'import') document.getElementById('fileContacts').click();
-    else if (a === 'exp-csv') download(new Blob([C.toCsv(items)], { type: 'text/csv;charset=utf-8' }), 'Annuaire_IAEB.csv');
+    else if (a === 'exp-csv') {
+      var rows = filter(source()).map(function (x) { return { cat: x.cat, ecole: x.ecole, nom: x.nom, tels: x.tels }; });
+      download(new Blob([C.toCsv(rows)], { type: 'text/csv;charset=utf-8' }), 'Annuaire_IAEB_' + (S.tab === 'dir' ? 'directeurs' : S.tab === 'n3' ? 'niveau3' : 'tous') + '.csv');
+    }
     else if (a === 'exp-json') download(new Blob([C.toJson(items)], { type: 'application/json' }), 'Annuaire_IAEB.json');
     else if (a === 'clear') { if (confirm('Effacer tout l’annuaire de cet appareil ?\n\nPensez à exporter une sauvegarde avant.')) { items = []; save(); S.cat = ''; render(); toast('Annuaire effacé'); } }
   });
+  tabbar.addEventListener('click', function (e) { var b = e.target.closest('button[data-t]'); if (!b) return; S.tab = b.getAttribute('data-t'); S.cat = ''; S.edit = null; S.limit = 60; S.focusQ = false; render(); window.scrollTo(0, 0); });
   document.getElementById('fileContacts').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); });
 
   window.Contacts = { render: function () { S.edit = null; S.focusQ = false; items = load(); render(); }, count: function () { return items.length; } };
