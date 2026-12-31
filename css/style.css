@@ -216,3 +216,5 @@ table.mini tr.tot td{background:#eef2f0;font-weight:700}
 .pe-chk summary small{color:var(--mut);font-weight:400;margin-left:6px}
 .pe-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:#e0a21a}
 .pe-dot.err{background:var(--err)}.pe-dot.info{background:#7a8f89}
+
+.home-logo{display:block;width:96px;height:96px;margin:0 0 10px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
