@@ -22,18 +22,59 @@
   // ---------- sources de contacts ----------
   function persons() { return window.Pers ? window.Pers.items() : []; }
   function fromPerson(p) { return { id: 'P' + p.id, pid: p.id, cat: P.SEC_SHORT[p.sec], ecole: p.ecole, nom: p.nom, tels: P.phones(p), info: [p.grade, p.fonction, p.classe].filter(Boolean).join(' · ') }; }
-  function source() {
+  function source(tab) {
+    tab = tab || S.tab;
     var ps = persons();
-    if (!ps.length) return S.tab === 'dir' ? items.map(function (x) { return { id: x.id, legacy: true, cat: x.cat, ecole: x.ecole, nom: x.nom, tels: x.tels, info: '' }; }) : [];
+    if (!ps.length) return tab === 'dir' ? items.map(function (x) { return { id: x.id, legacy: true, cat: x.cat, ecole: x.ecole, nom: x.nom, tels: x.tels, info: '' }; }) : [];
     var l = ps;
-    if (S.tab === 'dir') l = ps.filter(P.isDirector); else if (LEVEL[S.tab]) l = ps.filter(function (p) { return P.levelsOf(p).indexOf(LEVEL[S.tab]) >= 0; });
+    if (tab === 'dir') l = ps.filter(P.isDirector); else if (LEVEL[tab]) l = ps.filter(function (p) { return P.levelsOf(p).indexOf(LEVEL[tab]) >= 0; });
     var legacy = {}; items.forEach(function (x) { if (x.tels.length) legacy[P.plain(x.ecole)] = x.tels; });
     return P.sortItems(l).map(function (p) {
       var e = fromPerson(p);
-      if (S.tab === 'dir' && !e.tels.length && legacy[P.plain(p.ecole)]) e.tels = legacy[P.plain(p.ecole)];   // numéro de l'ancien annuaire si la fiche n'en a pas
+      if (tab === 'dir' && !e.tels.length && legacy[P.plain(p.ecole)]) e.tels = legacy[P.plain(p.ecole)];   // numéro de l'ancien annuaire si la fiche n'en a pas
       return e;
     });
   }
+  function titleOf(tab) { return tab === 'dir' ? 'Directeurs' : LEVEL[tab] ? 'Enseignants du niveau ' + ROMAN[LEVEL[tab]] + ' (' + LEVEL_HELP[LEVEL[tab]] + ')' : 'Tous les agents'; }
+
+  // ---------- export Word ----------
+  function wordDoc(sections) {
+    var D = window.docx, TF = 'Arial Narrow', B = { style: D.BorderStyle.SINGLE, size: 4, color: '000000' }, BO = { top: B, bottom: B, left: B, right: B }, kids = [];
+    function run(t, o) { o = o || {}; return new D.TextRun({ text: String(t), bold: o.bold, font: o.font || 'Times New Roman', size: (o.size || 11) * 2 }); }
+    function para(t, o) { o = o || {}; return new D.Paragraph({ alignment: o.align || D.AlignmentType.LEFT, keepNext: o.keepNext, pageBreakBefore: o.pb, spacing: { before: 0, after: o.after || 0 }, children: [run(t, o)] }); }
+    function blank() { return new D.Paragraph({ spacing: { before: 0, after: 0 }, run: { font: TF, size: 24 }, children: [run('', { font: TF, size: 12 })] }); }
+    function cell(t, w, o) {
+      o = o || {};
+      return new D.TableCell({ width: { size: w, type: D.WidthType.DXA }, borders: BO, verticalAlign: D.VerticalAlign.CENTER, margins: { top: 10, bottom: 10, left: 60, right: 60 },
+        shading: o.fill ? { type: D.ShadingType.CLEAR, fill: o.fill, color: 'auto' } : undefined,
+        children: [new D.Paragraph({ alignment: o.left ? D.AlignmentType.LEFT : D.AlignmentType.CENTER, keepNext: o.keepNext, run: { font: TF, size: 24 }, children: [run(t, { bold: o.bold, font: TF, size: 12 })] })] });
+    }
+    sections.forEach(function (sec, si) {
+      var dir = sec.tab === 'dir', W = dir ? [500, 3200, 3600, 3166] : [500, 3300, 3100, 1300, 2266], head = dir ? ['N°', 'École', 'Directeur / Directrice', 'Téléphone(s)'] : ['N°', 'Noms et prénoms', 'École', 'Classe', 'Téléphone(s)'];
+      kids.push(para('ANNUAIRE TÉLÉPHONIQUE — ' + sec.title.toUpperCase(), { bold: true, size: 14, align: D.AlignmentType.CENTER, pb: si > 0 }));
+      kids.push(para('IAEB de Guider · ' + sec.rows.length + ' contact' + (sec.rows.length > 1 ? 's' : ''), { size: 11, align: D.AlignmentType.CENTER, after: 120 }));
+      var groups = [], idx = {};
+      sec.rows.forEach(function (x) { if (!(x.cat in idx)) { idx[x.cat] = groups.length; groups.push({ cat: x.cat, l: [] }); } groups[idx[x.cat]].l.push(x); });
+      groups.forEach(function (g) {
+        kids.push(blank());
+        if (groups.length > 1) kids.push(para((g.cat || 'Sans catégorie') + ' (' + g.l.length + ')', { bold: true, size: 12, keepNext: true, font: TF }));
+        var rows = [new D.TableRow({ cantSplit: true, tableHeader: true, children: head.map(function (h, i) { return cell(h, W[i], { bold: true, fill: 'CBE5DA', keepNext: true }); }) })];
+        g.l.forEach(function (x, i) {
+          var t = x.tels.map(C.fmtPhone).join(' / '), kn = i < 2, c = dir ? [String(i + 1), x.ecole, x.nom, t] : [String(i + 1), x.nom, x.ecole, x.info ? x.info.split(' · ').pop() : '', t];
+          rows.push(new D.TableRow({ cantSplit: true, children: c.map(function (v, k) { return cell(v, W[k], { left: k === 1 || k === 2, keepNext: kn }); }) }));
+        });
+        kids.push(new D.Table({ width: { size: W.reduce(function (a, b) { return a + b; }, 0), type: D.WidthType.DXA }, columnWidths: W, layout: D.TableLayoutType.FIXED, rows: rows }));
+      });
+    });
+    return new D.Document({ creator: 'IAEB Rapports', title: 'Annuaire téléphonique', styles: { default: { document: { run: { font: 'Times New Roman', size: 22 } } } },
+      sections: [{ properties: { page: { size: { width: 11906, height: 16838, orientation: D.PageOrientation.PORTRAIT }, margin: { top: 720, bottom: 720, left: 720, right: 720 } } }, children: kids }] });
+  }
+  function exportWord(all) {
+    var tabs = all ? (persons().length ? ['dir', 'n1', 'n2', 'n3', 'all'] : ['dir']) : [S.tab];
+    var secs = tabs.map(function (t) { return { tab: t, title: titleOf(t), rows: (all ? source(t) : filter(source(t))) }; });
+    window.docx.Packer.toBlob(wordDoc(secs)).then(function (bl) { download(bl, all ? 'Annuaire_IAEB_tous.docx' : 'Annuaire_IAEB_' + (S.tab === 'dir' ? 'directeurs' : LEVEL[S.tab] ? 'niveau' + ROMAN[LEVEL[S.tab]] : 'tous') + '.docx'); }).catch(function (e) { toast('Export impossible : ' + e.message); });
+  }
+
   function cats(list) { var m = {}, o = []; list.forEach(function (x) { if (!(x.cat in m)) { m[x.cat] = 0; o.push(x.cat); } m[x.cat]++; }); return o.map(function (c) { return { c: c, n: m[c] }; }); }
   function filter(list) {
     var s = P.plain(S.q).trim(), d = s.replace(/\D/g, '');
@@ -75,10 +116,10 @@
     if (S.edit) { var cur = S.edit === 'new' ? { cat: '', ecole: '', nom: '', tels: [] } : items.filter(function (x) { return x.id === S.edit; })[0] || { cat: '', ecole: '', nom: '', tels: [] }; view.innerHTML = form(cur); return; }
     var src = source(), cs = cats(src), list = filter(src), hasP = persons().length > 0;
     if (S.cat && !cs.some(function (c) { return c.c === S.cat; })) { S.cat = ''; list = filter(src); }
-    var title = S.tab === 'dir' ? 'Directeurs' : LEVEL[S.tab] ? 'Enseignants du niveau ' + ROMAN[LEVEL[S.tab]] + ' (' + LEVEL_HELP[LEVEL[S.tab]] + ')' : 'Tous les agents';
+    var title = titleOf(S.tab);
     var h = '<div class="card ct-bar"><input id="ct-q" class="in" type="search" placeholder="Rechercher : école, nom, numéro…" value="' + esc(S.q) + '" autocomplete="off">' +
-      '<div class="row-b" style="margin-top:10px">' + (hasP ? '<button class="btn sm sec" type="button" data-a="exp-csv">📤 Exporter cette liste</button><button class="btn sm sec" type="button" data-a="exp-niv">📊 Excel par niveau</button>' :
-        '<button class="btn sm" type="button" data-a="new">➕ Ajouter</button><button class="btn sm sec" type="button" data-a="import">📥 Importer</button><button class="btn sm sec" type="button" data-a="exp-csv">📤 Exporter (Excel)</button>') + '</div></div>';
+      '<div class="row-b" style="margin-top:10px">' + (hasP ? '<button class="btn sm sec" type="button" data-a="exp-csv">📤 Exporter cette liste</button><button class="btn sm sec" type="button" data-a="exp-niv">📊 Excel par niveau</button><button class="btn sm sec" type="button" data-a="word">📄 Word : cette liste</button><button class="btn sm sec" type="button" data-a="word-all">📄 Word : tous les annuaires</button>' :
+        '<button class="btn sm" type="button" data-a="new">➕ Ajouter</button><button class="btn sm sec" type="button" data-a="import">📥 Importer</button><button class="btn sm sec" type="button" data-a="exp-csv">📤 Exporter (Excel)</button><button class="btn sm sec" type="button" data-a="word">📄 Word</button>') + '</div></div>';
     if (cs.length > 1) h += '<div class="seg" style="margin:0 0 10px;overflow-x:auto"><button type="button" data-a="cat" data-c="" class="' + (S.cat ? '' : 'on') + '">Tous (' + src.length + ')</button>' +
       cs.map(function (c) { return '<button type="button" data-a="cat" data-c="' + esc(c.c) + '" class="' + (S.cat === c.c ? 'on' : '') + '">' + esc(c.c || 'Sans catégorie') + ' (' + c.n + ')</button>'; }).join('') + '</div>';
     if (!src.length) {
@@ -131,6 +172,8 @@
       var rows = filter(source()).map(function (x) { return { cat: x.cat, ecole: x.ecole, nom: x.nom, tels: x.tels }; });
       download(new Blob([C.toCsv(rows, S.tab === 'dir' ? '' : 'Noms et prénoms')], { type: 'text/csv;charset=utf-8' }), 'Annuaire_IAEB_' + (S.tab === 'dir' ? 'directeurs' : LEVEL[S.tab] ? 'niveau' + ROMAN[LEVEL[S.tab]] : 'tous') + '.csv');
     }
+    else if (a === 'word') exportWord(false);
+    else if (a === 'word-all') exportWord(true);
     else if (a === 'exp-niv') {
       var ps = persons(), head = ['N°', 'Noms et prénoms', 'École', 'Grade', 'Fonction', 'Classe tenue', 'Téléphone(s)'].map(function (h) { return { v: h, s: 1 }; });
       function sheet(name, l) {
