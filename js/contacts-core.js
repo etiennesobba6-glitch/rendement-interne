@@ -114,8 +114,8 @@
   }
 
   function csvCell(v) { v = String(v == null ? '' : v); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-  function toCsv(items) {
-    var lines = [['Catégorie', 'École', 'Directeur / Directrice', 'Téléphones']].concat(items.map(function (x) { return [x.cat, x.ecole, x.nom, x.tels.map(fmtPhone).join(' / ')]; }));
+  function toCsv(items, nameLabel) {
+    var lines = [['Catégorie', 'École', nameLabel || 'Directeur / Directrice', 'Téléphones']].concat(items.map(function (x) { return [x.cat, x.ecole, x.nom, x.tels.map(fmtPhone).join(' / ')]; }));
     return '\uFEFF' + lines.map(function (l) { return l.map(csvCell).join(';'); }).join('\r\n');
   }
   function toJson(items) { return JSON.stringify({ kind: 'iaeb-annuaire', version: 1, items: items }, null, 1); }

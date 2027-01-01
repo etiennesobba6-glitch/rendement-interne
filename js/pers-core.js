@@ -40,7 +40,18 @@
   }
   function sexOf(p) { var x = clean(p.sexe).toUpperCase(); return x === 'M' || x === 'H' ? 'M' : x === 'F' ? 'F' : ''; }
   function isDirector(p) { return /^dir/i.test(plain(p.fonction).replace(/[^a-z]/g, '')); }
-  function isNiveau3(p) { return /CM\s*(1|2|I)|\bCL\s*[56]\b|CLASS\s*[56]/i.test(clean(p.classe).replace(/CMII/i, 'CM2')); }
+  // niveaux du primaire : I (SIL, CP / CL1-2), II (CE1, CE2 / CL3-4), III (CM1, CM2 / CL5-6) ; une classe multigrade peut relever de plusieurs niveaux
+  function levelsOf(p) {
+    if (['EPP', 'EPV', 'EPA'].indexOf(p.sec) < 0) return [];
+    var c = plain(p.classe).toUpperCase().replace(/CMII/g, 'CM2').replace(/CMI/g, 'CM1').replace(/CEII/g, 'CE2').replace(/CEI/g, 'CE1').replace(/\bNII\b/g, 'N2').replace(/\bNI\b/g, 'N1'), L = {};
+    if (/\bSIL|\bCP|CL\s*[12]|\bN\s*1|1ERE|\b2E\b/.test(c)) L[1] = 1;
+    if (/\bCE|CL\s*[34]|\bN\s*2/.test(c)) L[2] = 1;
+    if (/\bCM|CL\s*[56]/.test(c)) L[3] = 1;
+    var m = /CL\s*(\d)\s*[-\/]\s*(?:CL\s*)?(\d)/.exec(c);             // CL1-CL5, CL3/4 …
+    if (m) for (var n = +m[1]; n <= +m[2]; n++) L[n <= 2 ? 1 : n <= 4 ? 2 : 3] = 1;
+    return [1, 2, 3].filter(function (k) { return L[k]; });
+  }
+  function isNiveau3(p) { return levelsOf(p).indexOf(3) >= 0; }
   function yearOf(s) { var m = /(\d{4})/.exec(String(s || '')); return m ? parseInt(m[1], 10) : 0; }
 
   function norm(p) {
@@ -216,6 +227,6 @@
   }
 
   return { SECTORS: SECTORS, SEC_SHORT: SEC_SHORT, SEC_ORDER: SEC_ORDER, GRP_PRIVE: GRP_PRIVE, FIELDS: FIELDS, FONC: FONC, CONTR: CONTR, CONTR_LABEL: CONTR_LABEL, GRADE_ROWS: GRADE_ROWS,
-    clean: clean, plain: plain, fmtDate: fmtDate, norm: norm, phones: phones, gradeKey: gradeKey, sexOf: sexOf, isDirector: isDirector, isNiveau3: isNiveau3,
+    clean: clean, plain: plain, fmtDate: fmtDate, norm: norm, phones: phones, gradeKey: gradeKey, sexOf: sexOf, isDirector: isDirector, isNiveau3: isNiveau3, levelsOf: levelsOf,
     parseWorkbook: parseWorkbook, stats: stats, controls: controls, search: search, sortItems: sortItems, yearOf: yearOf };
 });
