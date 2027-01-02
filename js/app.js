@@ -414,6 +414,24 @@
     } catch (x) { console.error(x); toast('Erreur pendant la génération du Word'); }
   }
 
+  // ---------- alimentation depuis le module Écoles ----------
+  window.RIApp = {
+    applyEff: function (eff, presents) {
+      SUBIN.forEach(function (sb) {
+        if (!eff[sb.id]) return;
+        CL.forEach(function (c) {
+          var src = eff[sb.id][c.id], dst = D.eff[sb.id][c.id]; if (!src) return;
+          dst.eg = src.eg; dst.ef = src.ef;
+          if (presents && presents[sb.id]) { dst.pg = src.pg; dst.pf = src.pf; }
+        });
+      });
+      invalidate(); clearTimeout(saveT);
+      try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { toast('Enregistrement impossible (mémoire pleine).'); }
+      render(true);
+    },
+    current: function () { return D.eff; }
+  };
+
   // ---------- démarrage ----------
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {});
   render(false);
