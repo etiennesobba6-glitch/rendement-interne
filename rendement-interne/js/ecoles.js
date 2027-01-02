@@ -46,6 +46,7 @@
       sel('niv', 'Niveau', s, [['EP', 'Primaire'], ['EM', 'Maternelle']]) +
       sel('sec', 'Catégorie', s, E.SEC_ORDER.map(function (k) { return [k, E.SEC_LABEL[k]]; })) +
       sel('grp', 'Groupe', s, [['EPB', 'Bilingue'], ['EPF', 'Francophone'], ['Catholique', 'Catholique'], ['Protestante', 'Protestante'], ['Islamique', 'Islamique'], ['Laïque', 'Laïque'], ['EPA', 'École des parents'], ['CAF', 'CAF'], ['CEBNF', 'CEBNF'], ['CPLN', 'CPLN'], ['CPC', 'Centre communautaire']]) +
+      sel('ss', 'Sous-système', s, [['F', 'Francophone'], ['A', 'Anglophone']]) +
       (ep ? sel('sub', 'Rubrique dans le rapport de rendement interne', s, [['', '(non comptée)'], ['fra', 'Francophones'], ['ang', 'Anglophones'], ['pri', 'Secteur privé'], ['inf', 'Secteur informel']]) : '') +
       inp('code', 'Code', s, { txt: 1 }) + inp('ouv', 'Année d’ouverture', s, { txt: 1 }) +
       sel('zone', 'Zone', s, [['', ''], ['U', 'Urbaine'], ['R', 'Rurale']]) + sel('statut', 'Statut', s, [['', ''], ['Ecoc', 'Ecoc'], ['Econc', 'Econc'], ['Encf', 'Encf']]) + sel('nature', 'Nature', s, [['', ''], ['CC', 'CC'], ['CI', 'CI']]) +
@@ -55,13 +56,13 @@
       '<label class="f"><input type="checkbox" data-f="eau.robinet"' + (s.eau.robinet ? ' checked' : '') + ' style="display:inline;width:auto;margin-right:8px">Point d’eau : robinet</label>' +
       '<label class="f"><input type="checkbox" data-f="eau.puits"' + (s.eau.puits ? ' checked' : '') + ' style="display:inline;width:auto;margin-right:8px">Point d’eau : puits</label>' +
       '<label class="f"><input type="checkbox" data-f="eau.forage"' + (s.eau.forage ? ' checked' : '') + ' style="display:inline;width:auto;margin-right:8px">Point d’eau : forage</label>' +
-      inp('toil', 'Nombre de latrines', s) + inp('dist', 'Distance de l’IAEB (km)', s) + inp('tb', 'Tables-bancs', s) + inp('places', 'Places assises', s) + '</details>' +
+      inp('toil', 'Nombre de latrines', s) + '<div class="row-b" style="flex-wrap:wrap">' + inp('equip.biblio', 'Bibliothèques', s, { w: 90 }) + inp('equip.cantine', 'Cantines', s, { w: 90 }) + inp('equip.infirm', 'Infirmeries', s, { w: 90 }) + inp('equip.cmm', 'Centres multimédia', s, { w: 90 }) + inp('equip.jeux', 'Aires de jeux', s, { w: 90 }) + '</div>' + inp('dist', 'Distance de l’IAEB (km)', s) + inp('tb', 'Tables-bancs', s) + inp('places', 'Places assises', s) + '</details>' +
       '<details open><summary><b>Effectifs inscrits' + (ep ? ' par cours' : ' par section') + '</b></summary>' +
       (ep ? E.COURS.map(function (c) { return gf('cours.' + c, E.RI_CLASS[c], s); }).join('') : E.SECTIONS.map(function (c) { return gf('sect.' + c, E.SECTION_LABEL[c].split(' ')[0], s); }).join('')) + '</details>' +
       (ep ? '<details><summary><b>Élèves présents (pour le rendement interne)</b></summary>' + E.COURS.map(function (c) { return gf('pres.' + c, E.RI_CLASS[c], s); }).join('') + '</details>' : '') +
       '<details><summary><b>Nationalité et redoublants</b></summary><div class="row-b">' + inp('nat.cg', 'Camer. G', s, { w: 70 }) + inp('nat.cf', 'Camer. F', s, { w: 70 }) + '</div><div class="row-b">' + inp('nat.ng', 'Non cam. G', s, { w: 70 }) + inp('nat.nf', 'Non cam. F', s, { w: 70 }) + '</div><div class="row-b">' + inp('nat.rg', 'Redoubl. G', s, { w: 70 }) + inp('nat.rf', 'Redoubl. F', s, { w: 70 }) + '</div></details>' +
       '<details><summary><b>Effectifs par âge</b></summary>' + ['g', 'f'].map(function (sx) { return '<p class="lead" style="margin:8px 0 2px">' + (sx === 'g' ? 'Garçons' : 'Filles') + '</p><div class="row-b">' + (ep ? E.AGES_EP : E.AGES_EM).map(function (a, i) { return inp('age.' + sx + '.' + i, a, s, { w: 44 }); }).join('') + '</div>'; }).join('') + '</details>' +
-      '<details open><summary><b>Enseignants</b></summary><div class="row-b" style="flex-wrap:wrap">' + E.FONC.map(function (k) { return inp('ens.fonc.' + k, E.FONC_LABEL[k], s, { w: 70 }); }).join('') + '</div><div class="row-b">' + inp('ens.ic', 'IC (IC, IC1-5)', s, { w: 90 }) + inp('ens.icr', 'ICR et autres contr.', s, { w: 90 }) + inp('ens.mp', 'MP/MC', s, { w: 70 }) + '</div>' +
+      '<details open><summary><b>Enseignants</b></summary><div class="row-b" style="flex-wrap:wrap">' + E.FONC.map(function (k) { return inp('ens.fonc.' + k, E.FONC_LABEL[k], s, { w: 70 }); }).join('') + '</div><p class="lead" style="margin:8px 0 2px">Contractuels</p><div class="row-b" style="flex-wrap:wrap">' + E.XK.map(function (k) { return inp('ens.x.' + k, E.XK_LABEL[k] || k, s, { w: 70 }); }).join('') + inp('ens.mp', 'MP/MC', s, { w: 70 }) + '</div>' +
       '<button class="btn sec sm" type="button" data-a="pers" data-id="' + esc(s.id) + '">🔄 Calculer depuis le Personnel</button></details>' +
       '<div class="row-b" style="margin-top:12px"><button class="btn" type="button" data-a="save" data-id="' + esc(isNew ? '' : s.id) + '">Enregistrer</button><button class="btn sec" type="button" data-a="cancel">Annuler</button>' + (isNew ? '' : '<button class="btn danger" type="button" data-a="del" data-id="' + esc(s.id) + '">Supprimer</button>') + '</div></div>';
     return h;
@@ -132,7 +133,8 @@
   // ---------- export ----------
   function viewExp() {
     if (!items.length) return importCard();
-    return '<h2>Exporter</h2><div class="card"><b>Excel</b><p class="lead" style="margin:4px 0 8px">Synthèses + identification, effectifs, âge, enseignants (primaire et maternelle) + contrôles.</p><button class="btn" type="button" data-a="xlsx">📗 Exporter en Excel</button></div>' +
+    return '<h2>Exporter</h2><div class="card"><b>Les deux classeurs officiels</b><p class="lead" style="margin:4px 0 8px">Générés à partir des fiches, avec la même structure que vos classeurs (feuilles, colonnes, groupes, totaux).</p><div class="row-b"><button class="btn" type="button" data-a="annu">📗 ANNUAIRE_STATISTIQUE.xlsx</button><button class="btn" type="button" data-a="carte">📗 CARTE_SCOLAIRE.xlsx</button></div><p class="lead" style="margin:8px 0 0">Les effectifs par sexe des enseignants (carte scolaire) viennent du module Personnel : utilisez d’abord « Enseignants depuis le Personnel ».</p></div>' +
+      '<div class="card"><b>Excel</b><p class="lead" style="margin:4px 0 8px">Synthèses + identification, effectifs, âge, enseignants (primaire et maternelle) + contrôles.</p><button class="btn" type="button" data-a="xlsx">📗 Exporter en Excel</button></div>' +
       '<div class="card"><b>Word</b><p class="lead" style="margin:4px 0 8px">Les 7 tableaux de synthèse, en paysage, Arial Narrow 12.</p><button class="btn" type="button" data-a="docx">📘 Exporter en Word</button></div>' +
       '<div class="card"><b>Importer / mettre à jour</b><p class="lead" style="margin:4px 0 8px">Charger (ou recharger) les classeurs ANNUAIRE_STATISTIQUE et CARTE_SCOLAIRE.</p><button class="btn sec" type="button" data-a="import">📥 Importer les classeurs</button></div>' +
       '<div class="card"><b>Année suivante</b><p class="lead" style="margin:4px 0 8px">Fait avancer les élèves d’une classe (SIL→CP→CE1…, PS→MS→GS), vide les nouveaux inscrits du SIL/PS, les présents, la nationalité et les âges. À faire <b>après</b> avoir exporté l’année en cours.</p><button class="btn sec" type="button" data-a="next">⏭️ Préparer l’année suivante</button></div>' +
@@ -140,7 +142,7 @@
   }
 
   function render() {
-    var el = document.getElementById('ecSub'); if (el) el.textContent = items.length ? items.length + ' écoles' : 'Fiches, synthèses et effectifs';
+    var el = document.getElementById('ecSub'); if (el) el.textContent = items.length ? items.length + ' écoles' : 'Fiches · synthèses · classeurs';
     Array.prototype.forEach.call(tabbar.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === S.tab); });
     var n = items.length ? E.controls(items).filter(function (c) { return c.sev === 'err'; }).length : 0, bd = document.getElementById('ecBadge');
     if (bd) { bd.hidden = !n; bd.textContent = n > 99 ? '99+' : n; }
@@ -216,6 +218,8 @@
     }
     else if (a === 'import') document.getElementById('fileEcoles').click();
     else if (a === 'xlsx') download(window.EcolesExport.excel(items), 'Annuaire_statistique_IAEB_' + stamp() + '.xlsx');
+    else if (a === 'annu') download(window.AnnuaireStat.annuaire(items), 'ANNUAIRE_STATISTIQUE_' + stamp() + '.xlsx');
+    else if (a === 'carte') download(window.AnnuaireStat.carte(items), 'CARTE_SCOLAIRE_' + stamp() + '.xlsx');
     else if (a === 'docx') window.docx.Packer.toBlob(window.EcolesExport.word(items)).then(function (bl) { download(bl, 'Synthese_annuaire_statistique_IAEB_' + stamp() + '.docx'); }).catch(function (er) { toast('Export impossible : ' + er.message); });
     else if (a === 'json') download(new Blob([JSON.stringify({ kind: 'iaeb-ecoles', version: 1, items: items })], { type: 'application/json' }), 'Ecoles_IAEB_sauvegarde_' + stamp() + '.json');
     else if (a === 'loadjson') document.getElementById('fileEcolesJson').click();

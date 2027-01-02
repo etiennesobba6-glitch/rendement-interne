@@ -13,6 +13,8 @@
   var AGES_EP = ['5', '6', '7', '8', '9', '10', '11', '11+'];
   var AGES_EM = ['-3', '3', '4', '5', '5+'];
   var FONC = ['PAENI', 'IPEG', 'IPEMP', 'IEG', 'IEMP', 'IAEG', 'MEPS', 'AE'];
+  var XK = ['IC', 'IC1', 'IC2', 'IC3', 'IC4', 'IC5', 'R25', 'ICR1', 'ICR2', 'ICR3', 'R1000', 'ICR2019', 'ICR2020', 'ICR2021', 'ICR2022', 'ICR2023', 'ICR2024', 'ICR2025'];
+  var XK_LABEL = { R25: 'R/25', R1000: 'R/1000' };
   var FONC_LABEL = { PAENI: 'PENI/PAENI', IPEG: 'IPEG', IPEMP: 'IPEMP', IEG: 'IEG', IEMP: 'IEMP', IAEG: 'IAEG', MEPS: 'MEPS', AE: 'A/E' };
   // sec : EPP, EPV, EPA, CAL (primaire et centres) · EMP, EMV, CPC (maternelle)
   var SEC_LABEL = { EPP: 'Primaire public', EPV: 'Primaire privé', EPA: 'École des parents', CAL: 'Centre d’alphabétisation', EMP: 'Maternelle publique', EMV: 'Maternelle privée', CPC: 'Centre préscolaire communautaire' };
@@ -106,7 +108,7 @@
     return { id: newId(), niv: niv, sec: sec, grp: grp, nom: nom, code: '', sub: subOf(sec, grp), ouv: '', zone: '', statut: '', nature: '',
       salles: { dur: null, sd: null, mp: null, t: null }, cloture: '', eau: { robinet: false, puits: false, forage: false }, toil: null, dist: null, tb: null, places: null,
       cours: {}, sect: {}, nat: { cg: null, cf: null, ng: null, nf: null, rg: null, rf: null }, age: { g: [], f: [] }, pres: {},
-      ens: { fonc: {}, ic: null, icr: null, mp: null }, carte: null, tel: '' };
+      ens: { fonc: {}, x: {}, ic: null, icr: null, mp: null, g: null }, equip: { biblio: null, cantine: null, infirm: null, cmm: null, jeux: null }, ss: grp === 'EPB' ? 'A' : 'F', carte: null, tel: '' };
   }
   function norm(o) {
     var s = emptySchool(o && o.niv === 'EM' ? 'EM' : 'EP', o && o.grp || '', o && o.nom || '');
@@ -116,10 +118,29 @@
     if (!s.id) s.id = newId();
     ['salles', 'eau', 'nat', 'age', 'cours', 'sect', 'pres', 'ens'].forEach(function (k) { if (typeof s[k] !== 'object' || s[k] === null) s[k] = emptySchool('EP', '', '')[k]; });
     if (!s.ens.fonc) s.ens.fonc = {};
+    if (typeof s.equip !== 'object' || !s.equip) s.equip = emptySchool('EP', '', '').equip;
+    if (s.ss !== 'A') s.ss = 'F';
+    fixEns(s.ens);
     if (!Array.isArray(s.age.g)) s.age.g = []; if (!Array.isArray(s.age.f)) s.age.f = [];
     return s;
   }
 
+  // x = détail des contractuels ; ic / icr en sont déduits (anciennes données : tout dans IC et ICR1)
+  function fixEns(e) {
+    var hasX = e.x && Object.keys(e.x).some(function (k) { return e.x[k] != null; });
+    if (!hasX && (e.ic != null || e.icr != null)) { e.x = {}; if (e.ic != null) e.x.IC = e.ic; if (e.icr != null) e.x.ICR1 = e.icr; hasX = true; }
+    if (!e.x) e.x = {};
+    if (hasX) {
+      var ic = [], icr = [];
+      XK.forEach(function (k) { (/^IC\d?$/.test(k) ? ic : icr).push(e.x[k] == null || e.x[k] === '' ? null : +e.x[k]); });
+      e.ic = sum(ic); e.icr = sum(icr);
+    }
+  }
+  function ensHF(s) {
+    var g = s.ens && s.ens.g; if (!g) return null;
+    var h = 0, f = 0; Object.keys(g).forEach(function (k) { h += g[k].h || 0; f += g[k].f || 0; });
+    return { h: h, f: f };
+  }
   function fillFromSheets(s, niv, rowsBy) {
     var id = rowsBy.ident, t;
     if (id) {
@@ -147,8 +168,9 @@
     if (rowsBy.ens) {
       var e = rowsBy.ens.r, fo = {};
       FONC.forEach(function (k, i) { fo[k] = int(e[1 + i]); });
-      var last = niv === 'EP' ? 27 : 26; // première colonne « Total contractuels »
-      s.ens = { fonc: fo, ic: sum([10, 11, 12, 13, 14, 15].map(function (i) { return int(e[i]); })), icr: sum(range(16, last - 1).map(function (i) { return int(e[i]); })), mp: int(e[niv === 'EP' ? 29 : 28]) };
+      var last = niv === 'EP' ? 27 : 26, x = {}; // last = première colonne « Total contractuels »
+      range(10, last - 1).forEach(function (i) { x[XK[i - 10]] = int(e[i]); });
+      s.ens = { fonc: fo, x: x, mp: int(e[niv === 'EP' ? 29 : 28]), g: null }; fixEns(s.ens);
     }
   }
   function range(a, b) { var o = []; for (var i = a; i <= b; i++) o.push(i); return o; }
@@ -195,7 +217,7 @@
     var rows = book.sheets[name], out = [], niv = 'EM';
     for (var i = 4; i < rows.length; i++) {
       var r = rows[i] || [], a = plain(r[0]), b = clean(r[1]);
-      if (/LES ECOLES M/.test(a)) niv = 'EM'; else if (/LES ECOLES P|CENTRES|EDUCATION|PARENTS/.test(a)) niv = 'EP';
+      if (a && /MATERNELLE|PRESCOLAIRE/.test(a)) niv = 'EM'; else if (a && /PRIMAIRE|ALPHABET|EDUCATION DE BASE|PARENTS|LANGUES NAT/.test(a)) niv = 'EP';
       if (!b || /^TOTAL/.test(plain(b))) continue;
       var g = int(r[5]), f = int(r[6]);
       if (g == null && f == null) continue;
@@ -248,16 +270,20 @@
       var m = matchGroup(schools, names.map(function (n) { return { name: n, list: groups[n] }; }));
       schools.forEach(function (s, i) {
         if (!m[i]) { res.sans.push(s.nom); return; }
-        var fo = {}, ic = 0, icr = 0, mp = 0;
-        FONC.forEach(function (k) { fo[k] = 0; });
+        var fo = {}, x = {}, g = {}, mp = 0;
+        FONC.forEach(function (k) { fo[k] = 0; }); XK.forEach(function (k) { x[k] = 0; });
+        function cnt(key, p) { var sx = P.sexOf(p), o = g[key] = g[key] || { h: 0, f: 0 }; if (sx === 'M') o.h++; else if (sx === 'F') o.f++; }
         m[i].list.forEach(function (p) {
-          var k = P.gradeKey(p.grade), lk = k === 'PENI' ? 'PAENI' : k === 'PAENI' ? 'PAENI' : k;
-          if (FONC.indexOf(lk) >= 0) fo[lk]++;
-          else if (k === 'IC0-5') ic++;
-          else if (k === 'MP/MC') mp++;
-          else if (k) icr++;
+          var k = P.gradeKey(p.grade); if (!k) return;
+          var raw = String(p.grade || '').toUpperCase().replace(/[\s.;:,]/g, ''), lk = k === 'PENI' ? 'PAENI' : k;
+          if (FONC.indexOf(lk) >= 0) { fo[lk]++; cnt(lk, p); }
+          else if (k === 'MP/MC') { mp++; cnt('MP', p); }
+          else {
+            var xk = k === 'IC0-5' ? (raw === 'IC0' ? 'IC' : raw) : k === 'IC25' ? 'R25' : k === 'IC1000' ? 'R1000' : /^ICR(19|20|21|22|23|24|25)$/.test(k) ? 'ICR20' + k.slice(3) : k;
+            if (x[xk] == null) return; x[xk]++; cnt(xk, p);
+          }
         });
-        s.ens = { fonc: fo, ic: ic, icr: icr, mp: mp }; res.maj++;
+        s.ens = { fonc: fo, x: x, mp: mp, g: g }; fixEns(s.ens); res.maj++;
       });
     });
     return res;
@@ -292,7 +318,7 @@
     { id: 'MINF', label: 'Informelles (centres communautaires)', f: function (s) { return s.niv === 'EM' && s.sec === 'CPC'; } },
     { id: 'MTOT', label: 'TOTAL GÉNÉRAL MATERNELLE', tot: ['MPUB', 'MPRI', 'MINF'] }
   ];
-  function zero() { return { n: 0, g: 0, f: 0, sg: {}, dur: 0, sd: 0, mp: 0, t: 0, cl: 0, eau: 0, toil: 0, fonc: 0, cont: 0, mpmc: 0, ens: 0, red: 0, pg: 0, pf: 0, cg: 0, cf: 0, ng: 0, nf: 0, ic: 0, icr: 0, foncBy: {} , cours: {}, ages: { g: [], f: [] } }; }
+  function zero() { return { eh: 0, ef_: 0, hfN: 0, biblio: 0, cantine: 0, infirm: 0, cmm: 0, jeux: 0, lat: 0, sal: 0, n: 0, g: 0, f: 0, sg: {}, dur: 0, sd: 0, mp: 0, t: 0, cl: 0, eau: 0, toil: 0, fonc: 0, cont: 0, mpmc: 0, ens: 0, red: 0, pg: 0, pf: 0, cg: 0, cf: 0, ng: 0, nf: 0, ic: 0, icr: 0, foncBy: {} , cours: {}, ages: { g: [], f: [] } }; }
   function accum(a, s) {
     a.n++;
     var e = effCours(s); a.g += e.g || 0; a.f += e.f || 0;
@@ -305,6 +331,9 @@
     var et = ensTot(s); a.fonc += et.fonc || 0; a.cont += et.cont || 0; a.mpmc += et.mp || 0; a.ens += et.total || 0;
     a.ic += s.ens.ic || 0; a.icr += s.ens.icr || 0;
     FONC.forEach(function (k) { a.foncBy[k] = (a.foncBy[k] || 0) + ((s.ens.fonc && s.ens.fonc[k]) || 0); });
+    var hf = ensHF(s); if (hf) { a.eh += hf.h; a.ef_ += hf.f; a.hfN++; }
+    ['biblio', 'cantine', 'infirm', 'cmm', 'jeux'].forEach(function (k) { a[k] += (s.equip && s.equip[k]) || 0; });
+    a.lat += s.toil || 0; a.sal += salleTot(s) || 0;
     a.cg += s.nat.cg || 0; a.cf += s.nat.cf || 0; a.ng += s.nat.ng || 0; a.nf += s.nat.nf || 0; a.red += (s.nat.rg || 0) + (s.nat.rf || 0);
     var n = s.niv === 'EM' ? 5 : 8;
     for (var i = 0; i < n; i++) { a.ages.g[i] = (a.ages.g[i] || 0) + ((s.age.g && s.age.g[i]) || 0); a.ages.f[i] = (a.ages.f[i] || 0) + ((s.age.f && s.age.f[i]) || 0); }
@@ -312,7 +341,7 @@
   function merge(a, b) {
     var r = zero();
     [a, b].forEach(function (x) {
-      ['n', 'g', 'f', 'dur', 'sd', 'mp', 't', 'cl', 'eau', 'toil', 'fonc', 'cont', 'mpmc', 'ens', 'red', 'ic', 'icr', 'cg', 'cf', 'ng', 'nf'].forEach(function (k) { r[k] += x[k] || 0; });
+      ['eh', 'ef_', 'hfN', 'biblio', 'cantine', 'infirm', 'cmm', 'jeux', 'lat', 'sal', 'n', 'g', 'f', 'dur', 'sd', 'mp', 't', 'cl', 'eau', 'toil', 'fonc', 'cont', 'mpmc', 'ens', 'red', 'ic', 'icr', 'cg', 'cf', 'ng', 'nf'].forEach(function (k) { r[k] += x[k] || 0; });
       Object.keys(x.cours).forEach(function (k) { var c = r.cours[k] = r.cours[k] || { g: 0, f: 0 }; c.g += x.cours[k].g; c.f += x.cours[k].f; });
       Object.keys(x.foncBy).forEach(function (k) { r.foncBy[k] = (r.foncBy[k] || 0) + x.foncBy[k]; });
       ['g', 'f'].forEach(function (sx) { x.ages[sx].forEach(function (v, i) { r.ages[sx][i] = (r.ages[sx][i] || 0) + (v || 0); }); });
@@ -399,6 +428,6 @@
   }
 
   return { COURS: COURS, SECTIONS: SECTIONS, SECTION_LABEL: SECTION_LABEL, AGES_EP: AGES_EP, AGES_EM: AGES_EM, FONC: FONC, FONC_LABEL: FONC_LABEL, SEC_LABEL: SEC_LABEL, SEC_ORDER: SEC_ORDER, GRP_LABEL: GRP_LABEL, RI_SUB: RI_SUB, RI_CLASS: RI_CLASS,
-    plain: plain, tokens: tokens, norm: norm, emptySchool: emptySchool, parseAnnuaire: parseAnnuaire, parseCarte: parseCarte, applyCarte: applyCarte, matchGroup: matchGroup,
+    XK: XK, XK_LABEL: XK_LABEL, ensHF: ensHF, fixEns: fixEns, zero: zero, accum: accum, merge: merge, plain: plain, tokens: tokens, norm: norm, emptySchool: emptySchool, parseAnnuaire: parseAnnuaire, parseCarte: parseCarte, applyCarte: applyCarte, matchGroup: matchGroup,
     effCours: effCours, presTot: presTot, ensTot: ensTot, salleTot: salleTot, ensFromPers: ensFromPers, synth: synth, controls: controls, riEff: riEff, nextYear: nextYear, secOf: secOf, subOf: subOf, newId: newId };
 });
